@@ -6,8 +6,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
-	"github.com/yldm-ai/mirra/apps/mirra/locales"
 	ailogo "github.com/yldm-ai/ai-logo/nsgo"
+	"github.com/yldm-ai/mirra/apps/mirra/locales"
 )
 
 // protocol is the shape of a provider's image API; Generate and CheckConnection speak each one.
