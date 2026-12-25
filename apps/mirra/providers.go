@@ -7,7 +7,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/yldm-ai/mirra/apps/mirra/locales"
-	ailogo "github.com/yldm-tech/ai-logo/nsgo"
+	ailogo "github.com/yldm-ai/ai-logo/nsgo"
 )
 
 // protocol is the shape of a provider's image API; Generate and CheckConnection speak each one.
@@ -31,7 +31,7 @@ type provider struct {
 	// Name is the brand's name, the same in every language unless the provider has a local one.
 	Name  string
 	Local func(t locales.Messages) string
-	// Logo is the provider's mark in github.com/yldm-tech/ai-logo; "" draws a server.
+	// Logo is the provider's mark in github.com/yldm-ai/ai-logo; "" draws a server.
 	Logo     string
 	Protocol protocol
 	// BaseURL is the API's address; "" asks the user for theirs, as Azure's names their resource.
