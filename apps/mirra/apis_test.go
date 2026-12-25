@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	ailogo "github.com/yldm-tech/ai-logo/nsgo"
+	ailogo "github.com/yldm-ai/ai-logo/nsgo"
 )
 
 // apiCall is what a fake provider received.
