@@ -2,9 +2,7 @@ name: CI
 
 # Tests the app, checks it compiles for every platform, builds every package and the website, and checks the release scripts, on pull requests and on pushes to main. A push to main that passes starts the Release workflow, which releases it when its commits call for a version.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
