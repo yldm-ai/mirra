@@ -163,7 +163,7 @@ bun run og          # 从 dev server 的 /og/<语言>/ 卡片重新截出 public
 
 ### 发布
 
-`.github/workflows/ci.yml` 在 PR 和 `main` 上跑测试、对每个平台做 vet、构建所有安装包和官网。`main` 上通过后，`.github/workflows/release.yml` 按上一个 tag 以来的 Conventional Commits 决定版本：`feat` 升次版本号，`fix` 和 `perf` 升修订号，`docs`、`chore` 和 `website` scope 不发版。它把版本号写进 `apps/mirra/nsgo.yaml`，把 `CHANGELOG.md` 的 Unreleased 一节改成这个版本的一节（Unreleased 为空时按提交生成），提交并打 `vX.Y.Z` tag，构建安装包（`.github/workflows/package.yml`），连同校验和与来源证明一起发布，再重新构建官网，让下载卡片指向这些文件。在 `main` 上手动运行 Release 可以强制升版本。macOS 安装包用组织的证书签名并公证，Windows 安装包也用组织的证书签名；Android APK 用 `ANDROID_KEYSTORE`、`NSGO_KEYSTORE_PASSWORD`、`NSGO_KEY_PASSWORD` 这几个 secret 里的正式密钥签名，因为已安装的 App 只能升级到同一个密钥签名的 APK。
+`.github/workflows/ci.yml` 在 PR 和 `main` 上跑测试、对每个平台做 vet、构建所有安装包和官网。每次推送到 `main` 时，`.github/workflows/release.yml` 按上一个 tag 以来的 Conventional Commits 决定版本：`feat` 升次版本号，`fix` 和 `perf` 升修订号，`docs`、`chore` 和 `website` scope 不发版。它把版本号写进 `apps/mirra/nsgo.yaml`，把 `CHANGELOG.md` 的 Unreleased 一节改成这个版本的一节（Unreleased 为空时按提交生成），提交并打 `vX.Y.Z` tag，构建安装包（`.github/workflows/package.yml`），连同校验和与来源证明一起发布，再重新构建官网，让下载卡片指向这些文件。在 `main` 上手动运行 Release 可以强制升版本。macOS 安装包用组织的证书签名并公证，Windows 安装包也用组织的证书签名；Android APK 用 `ANDROID_KEYSTORE`、`NSGO_KEYSTORE_PASSWORD`、`NSGO_KEY_PASSWORD` 这几个 secret 里的正式密钥签名，因为已安装的 App 只能升级到同一个密钥签名的 APK。
 
 已安装的 App 会从最新发布自动更新。发布构建用 `NSGO_UPDATES_KEY` secret 里的私钥给每个安装包签名，并上传各桌面平台和 Android 的 `appcast-<target>.xml`；`apps/mirra/nsgo.yaml` 的 `updates.key` 是对应的公钥，App 只安装这把密钥签过名的更新。macOS 上的 Sparkle 和 Windows 上的 WinSparkle 每天检查一次，Android 在 App 启动时检查，「关于」里的「检查更新」可以立即检查。私钥务必保管好：丢了它，已安装的 App 就再也无法更新。0.7.0 及以前的版本没有更新器，需要手动重装一次。
 
