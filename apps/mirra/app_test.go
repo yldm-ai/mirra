@@ -807,3 +807,43 @@ func TestServiceHeader(t *testing.T) {
 		t.Error("the header still says untested after the test passed")
 	}
 }
+
+// TestResultHeaderFitsANarrowWindow shows a result in the narrowest canvas, about 1028 points of window, where every action stays inside its column and the middle of Save takes a press.
+func TestResultHeaderFitsANarrowWindow(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target's screen sizes the window")
+	}
+	for _, lang := range locales.Catalog.Languages() {
+		t.Run(lang, func(t *testing.T) {
+			app, dir := start(t, &fakeAPI{}, "k", nsgotest.Size(1028, 749), nsgotest.Environment(core.Environment{Locale: lang}))
+			app.Press("id:library-costume")
+			choose(t, app, outfitKnit)
+			app.Press("id:library-pose")
+			choose(t, app, poseStand)
+			app.Press("id:generate")
+			app.WaitFor("id:shot-image", wait)
+			canvas := bounds(app.Find("id:column-canvas"))
+			for _, id := range []string{"close-shot", "favorite", "export", "delete", "save-to-works"} {
+				if b := bounds(app.Find("id:" + id)); b.Origin.X < canvas.Origin.X || b.Origin.X+b.Size.Width > canvas.Origin.X+canvas.Size.Width {
+					t.Errorf("%s at %v leaves its column at %v", id, b, canvas)
+				}
+			}
+			size := app.Find("id:save-to-works").Frame.Size
+			app.PressAt("id:save-to-works", core.Point{X: size.Width / 2, Y: size.Height / 2})
+			app.WaitFor("id:saved", wait)
+			if n := len(works(t, dir)); n != 1 {
+				t.Errorf("works = %d, want 1", n)
+			}
+		})
+	}
+}
+
+// bounds is where v shows in the window, its scroll views at their start.
+func bounds(v *nsgotest.View) core.Bounds {
+	b := v.Frame
+	for p := v.Parent; p != nil; p = p.Parent {
+		b.Origin.X += p.Frame.Origin.X
+		b.Origin.Y += p.Frame.Origin.Y
+	}
+	return b
+}

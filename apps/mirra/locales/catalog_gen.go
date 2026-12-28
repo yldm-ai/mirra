@@ -1510,6 +1510,8 @@ func init() {
 			"installError":       "Update kann nicht installiert werden",
 			"openPage":           "Seite öffnen",
 			"ok":                 "OK",
+			"updateDevelopment":  "Dies ist ein Entwicklungs-Build. Er aktualisiert sich nicht selbst.",
+			"updateChannel":      "Dieser Build wird über seinen Vertriebskanal aktualisiert, nicht in der App.",
 		},
 		UpdateAvailable: func(app string) string {
 			return "Eine neue Version von " + app + " ist verfügbar"
@@ -1523,6 +1525,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + " konnte nicht geladen oder installiert werden. Du kannst die Version stattdessen auf ihrer Seite laden."
 		},
+		UpdateReadyMessage: func(app string) string {
+			return "Ein neuer Build von " + app + " ist bereit. Starte die App neu, um ihn zu verwenden."
+		},
+		UpdateStore: func(store string) string {
+			return store + " hat diese App installiert und verwaltet ihre Updates."
+		},
 	})
 	updaterlocales.Supply("es", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -1534,6 +1542,8 @@ func init() {
 			"installError":       "No se puede instalar la actualización",
 			"openPage":           "Abrir página",
 			"ok":                 "Aceptar",
+			"updateDevelopment":  "Esta es una compilación de desarrollo. No se actualiza sola.",
+			"updateChannel":      "Esta compilación se actualiza a través de su canal de distribución, no desde la app.",
 		},
 		UpdateAvailable: func(app string) string {
 			return "Hay una nueva versión de " + app + " disponible"
@@ -1547,6 +1557,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return "No se pudo descargar ni instalar " + app + " " + version + ". Puedes obtenerla desde su página."
 		},
+		UpdateReadyMessage: func(app string) string {
+			return "Hay una nueva compilación de " + app + " lista. Reinicia la app para usarla."
+		},
+		UpdateStore: func(store string) string {
+			return store + " instaló esta app y gestiona sus actualizaciones."
+		},
 	})
 	updaterlocales.Supply("fr", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -1558,6 +1574,8 @@ func init() {
 			"installError":       "Impossible d’installer la mise à jour",
 			"openPage":           "Ouvrir la page",
 			"ok":                 "OK",
+			"updateDevelopment":  "Ceci est un build de développement. Il ne se met pas à jour lui-même.",
+			"updateChannel":      "Ce build est mis à jour par son canal de distribution, et non dans l’app.",
 		},
 		UpdateAvailable: func(app string) string {
 			return "Une nouvelle version de " + app + " est disponible"
@@ -1571,6 +1589,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + " n’a pas pu être téléchargée ni installée. Vous pouvez l’obtenir depuis sa page."
 		},
+		UpdateReadyMessage: func(app string) string {
+			return "Un nouveau build de " + app + " est prêt. Redémarrez l’app pour l’utiliser."
+		},
+		UpdateStore: func(store string) string {
+			return store + " a installé cette app et gère ses mises à jour."
+		},
 	})
 	updaterlocales.Supply("it", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -1582,6 +1606,8 @@ func init() {
 			"installError":       "Impossibile installare l’aggiornamento",
 			"openPage":           "Apri pagina",
 			"ok":                 "OK",
+			"updateDevelopment":  "Questa è una build di sviluppo. Non si aggiorna da sola.",
+			"updateChannel":      "Questa build viene aggiornata dal suo canale di distribuzione, non dall’app.",
 		},
 		UpdateAvailable: func(app string) string {
 			return "È disponibile una nuova versione di " + app
@@ -1594,6 +1620,12 @@ func init() {
 		},
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + " non è stato scaricato o installato. Puoi ottenerlo dalla sua pagina."
+		},
+		UpdateReadyMessage: func(app string) string {
+			return "Una nuova build di " + app + " è pronta. Riavvia l’app per usarla."
+		},
+		UpdateStore: func(store string) string {
+			return store + " ha installato questa app e ne gestisce gli aggiornamenti."
 		},
 	})
 	updaterlocales.Supply("ja", updaterlocales.Translation{
@@ -1630,6 +1662,8 @@ func init() {
 			"installError":       "업데이트를 설치할 수 없어요",
 			"openPage":           "페이지 열기",
 			"ok":                 "확인",
+			"updateDevelopment":  "개발 빌드예요. 자동으로 업데이트되지 않아요.",
+			"updateChannel":      "이 빌드는 앱 안이 아니라 배포 채널을 통해 업데이트돼요.",
 		},
 		UpdateAvailable: func(app string) string {
 			return app + "의 새 버전이 있어요"
@@ -1643,6 +1677,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + "을(를) 다운로드하거나 설치하지 못했어요. 대신 해당 페이지에서 받을 수 있어요."
 		},
+		UpdateReadyMessage: func(app string) string {
+			return app + "의 새 빌드가 준비됐어요. 다시 시작하면 사용할 수 있어요."
+		},
+		UpdateStore: func(store string) string {
+			return store + "에서 이 앱을 설치했으며 업데이트도 관리해요."
+		},
 	})
 	updaterlocales.Supply("pt-BR", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -1654,6 +1694,8 @@ func init() {
 			"installError":       "Não é possível instalar a atualização",
 			"openPage":           "Abrir Página",
 			"ok":                 "OK",
+			"updateDevelopment":  "Esta é uma compilação de desenvolvimento. Ela não se atualiza sozinha.",
+			"updateChannel":      "Esta compilação é atualizada pelo canal de distribuição, não pelo app.",
 		},
 		UpdateAvailable: func(app string) string {
 			return "Há uma nova versão de " + app + " disponível"
@@ -1667,6 +1709,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return "Não foi possível baixar ou instalar " + app + " " + version + ". Você pode obtê-la na página da versão."
 		},
+		UpdateReadyMessage: func(app string) string {
+			return "Uma nova compilação de " + app + " está pronta. Reinicie o app para usá-la."
+		},
+		UpdateStore: func(store string) string {
+			return store + " instalou este app e gerencia as atualizações dele."
+		},
 	})
 	updaterlocales.Supply("ru", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -1678,6 +1726,8 @@ func init() {
 			"installError":       "Не удаётся установить обновление",
 			"openPage":           "Открыть страницу",
 			"ok":                 "ОК",
+			"updateDevelopment":  "Это сборка для разработки. Она не обновляется сама.",
+			"updateChannel":      "Эта сборка обновляется через свой канал распространения, а не в приложении.",
 		},
 		UpdateAvailable: func(app string) string {
 			return "Доступна новая версия " + app
@@ -1690,6 +1740,12 @@ func init() {
 		},
 		InstallErrorMessage: func(app string, version string) string {
 			return "Не удалось загрузить или установить " + app + " " + version + ". Вместо этого скачайте обновление с его страницы."
+		},
+		UpdateReadyMessage: func(app string) string {
+			return "Новая сборка " + app + " готова. Перезапустите приложение, чтобы использовать её."
+		},
+		UpdateStore: func(store string) string {
+			return "Это приложение установлено через " + store + ", там же управляются его обновления."
 		},
 	})
 	updaterlocales.Supply("zh-Hant", updaterlocales.Translation{

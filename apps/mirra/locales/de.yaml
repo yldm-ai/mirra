@@ -289,6 +289,10 @@ github.com/nsgo-dev/nsgo/updater/locales:
   installErrorMessage: "{app} {version} konnte nicht geladen oder installiert werden. Du kannst die Version stattdessen auf ihrer Seite laden."
   openPage: Seite öffnen
   ok: OK
+  updateReadyMessage: "Ein neuer Build von {app} ist bereit. Starte die App neu, um ihn zu verwenden."
+  updateDevelopment: "Dies ist ein Entwicklungs-Build. Er aktualisiert sich nicht selbst."
+  updateChannel: "Dieser Build wird über seinen Vertriebskanal aktualisiert, nicht in der App."
+  updateStore: "{store} hat diese App installiert und verwaltet ihre Updates."
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: Nach {column} sortieren
   diffUnchangedLines: "{n, plural, one {# unveränderte Zeile} other {# unveränderte Zeilen}}"

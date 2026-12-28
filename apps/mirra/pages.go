@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -50,10 +51,11 @@ func (s *studio) swapOutfits() []Item {
 	return out
 }
 
-func (s *studio) swapRow(cx *core.Scope) core.Node {
+// swapRow is the row of outfits to swap to, named by its picture: saving the picture keeps the row where it was scrolled, and another picture starts it over.
+func (s *studio) swapRow(cx *core.Scope, sh *shot) core.Node {
 	t := locales.For(cx)
 	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{Gap: 10}, Children: []core.Node{
+	return core.View{TestID: fmt.Sprintf("swap-outfits-%d", sh.No), Style: core.Style{Gap: 10}, Children: []core.Node{
 		caption(cx, t.SwapOutfit),
 		core.Scroll{Horizontal: true, HideIndicator: true, Style: core.Style{Height: core.Pt(84), MinHeight: core.Pt(84), FlexShrink: core.NoShrink}, Children: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
@@ -145,7 +147,7 @@ func (s *studio) shotPage(cx *core.Scope) core.Node {
 					eyebrow(cx, func() string { return shotEyebrow(t, sh) }),
 					display(func() string { return lookTitle(t, sh.Req) }, 26),
 				}},
-				s.swapRow(cx),
+				s.swapRow(cx, sh),
 				core.View{Style: core.Style{Direction: core.Row, Gap: 10}, Children: []core.Node{
 					ui.Button{Text: t.Regenerate(), Icon: lucide.RefreshCw, Variant: ui.ButtonOutline, Flex: 1, TestID: "regenerate", Style: core.Style{CornerRadius: 999},
 						OnPress: func() { s.regenerate(nil) }},

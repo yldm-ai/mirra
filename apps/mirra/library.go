@@ -414,7 +414,8 @@ func (s *studio) library(cx *core.Scope, k Kind, columns int) core.Node {
 				ui.Spinner{Label: stepTitle(t, k)},
 			}}
 		}
-		return core.View{Style: fill, Children: []core.Node{filters, grid}}
+		// Named by its gallery, so the filters of another one start unscrolled instead of taking this one's place.
+		return core.View{Style: fill, TestID: "gallery-" + kindKey(k), Children: []core.Node{filters, grid}}
 	})
 	return core.View{Style: fill, TestID: "library", Children: []core.Node{state}}
 }

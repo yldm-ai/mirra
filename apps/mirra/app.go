@@ -88,6 +88,8 @@ type shot struct {
 	Req     Request
 	Attempt int
 	Saved   *work
+	// No numbers the pictures put on show, and stays through saving one, which moves its file.
+	No int
 }
 
 // studio is the app's state, shared by the phone and desktop layouts.
@@ -116,7 +118,9 @@ type studio struct {
 	busy   *core.Signal[bool]
 	cancel context.CancelFunc
 	shot   *core.Signal[*shot]
-	zoom   *core.Signal[int]
+	// shots counts the pictures put on show.
+	shots int
+	zoom  *core.Signal[int]
 
 	// provider is the chosen AI service's ID, and settings what the user set for each one.
 	provider               *core.Signal[string]
@@ -458,6 +462,8 @@ func (s *studio) cancelGenerating() {
 
 // showShot puts a picture on show: in the desktop's canvas, or as the phone studio's result page.
 func (s *studio) showShot(sh *shot) {
+	s.shots++
+	sh.No = s.shots
 	s.shot.Set(sh)
 	s.section.Set(sectionStudio)
 	if !s.wide() {

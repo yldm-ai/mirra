@@ -289,6 +289,10 @@ github.com/nsgo-dev/nsgo/updater/locales:
   installErrorMessage: Não foi possível baixar ou instalar {app} {version}. Você pode obtê-la na página da versão.
   openPage: Abrir Página
   ok: OK
+  updateReadyMessage: "Uma nova compilação de {app} está pronta. Reinicie o app para usá-la."
+  updateDevelopment: "Esta é uma compilação de desenvolvimento. Ela não se atualiza sozinha."
+  updateChannel: "Esta compilação é atualizada pelo canal de distribuição, não pelo app."
+  updateStore: "{store} instalou este app e gerencia as atualizações dele."
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: Ordenar por {column}
   diffUnchangedLines: "{n, plural, one {# linha inalterada} other {# linhas inalteradas}}"
