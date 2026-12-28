@@ -56,7 +56,7 @@ Mirra is an NSGo app for macOS, iOS, Android and Windows that puts a face, an ou
 
 **Save.** Saving moves the picture into the works folder under the next number and writes its sidecar; starring an unsaved picture saves it first. Opening a work brings back its look.
 
-**Updates.** The desktop and Android copies update themselves from the latest release's `appcast-<target>.xml`, signed with the key whose public half is `nsgo.yaml`'s `updates.key`: Sparkle and WinSparkle on their daily schedule, Android as it starts, and About's Check for updates through `updater.Check`. The web build is always the latest and the iOS app is built from source, so neither offers the check.
+**Updates.** The desktop and Android copies update themselves from the latest release's `nsgo-update.yaml`, signed with the key whose public half is `nsgo.yaml`'s `updates.key`: NSGo's updater checks once a day, and About's Check for updates at once through `updater.Check`. The Package workflow makes a manifest for each platform and Release merges them into that one. Releases also carry the `appcast-<target>.xml` that copies up to 0.20.0 read. The web build is always the latest and the iOS app is built from source, so neither offers the check.
 
 **Service.** The service is one of the preset providers, each with its own key, address, model and size; a server the user runs may take no key. The connection test asks the provider's models, or sends Ark and Model Studio an empty request; changing the provider or any of its settings marks the service untested again.
 

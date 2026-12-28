@@ -199,7 +199,7 @@ func (s *studio) wardrobe(cx *core.Scope, columns int) core.Node {
 				Background: colors.Surface(), BorderWidth: 1, BorderColor: colors.Border()}
 		}, Children: []core.Node{
 			s.thumb(cx, KindCostume, wearing.Get, 44, 44, true),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 2}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, Gap: 2}, Children: []core.Node{
 				caption(cx, t.Wearing),
 				core.Text{ContentFunc: func() string { return itemName(t, wearing.Get()) }, MaxLines: 1, Style: core.Style{FontSize: 15, FontWeight: core.FontWeightSemibold}},
 			}},

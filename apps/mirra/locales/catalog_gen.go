@@ -9,7 +9,10 @@ import (
 	desktoplocales "github.com/nsgo-dev/nsgo/desktop/locales"
 	"github.com/nsgo-dev/nsgo/i18n"
 	updaterlocales "github.com/nsgo-dev/nsgo/updater/locales"
+	"maps"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -1721,24 +1724,37 @@ func init() {
 type Messages struct {
 	lang, hc string
 	mark     bool
+	overlay  *i18n.Overlay
 }
 
 // In returns the messages in the catalog's language that suits locale
 // best, as zh-Hant suits zh-TW, else in the source language.
 func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
 
-// For returns the messages in the language the app shows under cx
-// (i18n.Language), their times as the user reads them; a binding that
-// says them follows both as they change.
-func For(cx *core.Scope) Messages {
-	msgs := In(i18n.Language(cx))
-	msgs.hc = cx.Env().LocaleSettings().HourCycle
+// In returns the messages in the catalog's language that suits locale
+// best, keeping msgs's surface overrides and hour cycle.
+func (msgs Messages) In(locale string) Messages {
+	msgs.lang = Catalog.MatchOverlay(msgs.overlay, locale)
 	return msgs
 }
 
+// For returns the messages in the language the app shows under cx
+// (i18n.Language), their times as the user reads them; a binding that
+// says them follows both as they change.
+//
+//go:noinline
+func For(cx *core.Scope) Messages {
+	overlay := Catalog.Overlay(cx)
+	return Messages{
+		lang:    Catalog.MatchFor(cx, i18n.Language(cx)),
+		hc:      cx.Env().LocaleSettings().HourCycle,
+		overlay: overlay,
+	}
+}
+
 // Parameters names the parameters of each message that has some, by
-// its method, for the TSX declarations of the messages
-// (tsx.RegisterMessages).
+// its method, for code that calls the messages by name, such as a
+// binding that declares them to another language.
 var Parameters = map[string][]string{
 	"WorksTabCount":       {"n"},
 	"EyebrowTodayGroup":   {"group"},
@@ -1798,7 +1814,9 @@ type Translation struct {
 	StatusFailed        func(service string) string
 }
 
-var supplied = map[string]Translation{}
+var supplyMu sync.Mutex
+
+var supplied atomic.Pointer[map[string]Translation]
 
 // The indexes of the messages without arguments in the tables.
 const (
@@ -2194,4284 +2212,2161 @@ var keyOfText = [numTexts]string{
 	"errNoImage",
 }
 
-// textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Open source · free · no account"+
-	"Studio"+
-	"Wardrobe"+
-	"Works"+
-	"Me"+
-	"Sections"+
-	"This look"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Face"+
-	"Outfit"+
-	"Pose"+
-	"Scene"+
-	"Not chosen"+
-	"No background"+
-	"Remove the background"+
-	"Choose a face"+
-	"Choose an outfit"+
-	"Set the pose"+
-	"Choose a background"+
-	"Steps"+
-	"Done"+
-	"Back"+
-	"Close"+
-	"Next: outfit"+
-	"Next: pose"+
-	"Surprise me"+
-	"Generate"+
-	"Generate · set up an AI service"+
-	"Choose a pose first."+
-	"Set up an AI service first."+
-	"Free and open source; set it up once"+
-	"Generating"+
-	"Cancel"+
-	"Generation failed"+
-	"Change face"+
-	"Change pose"+
-	"Zoom in"+
-	"Resize the column"+
-	"Zoom out"+
-	"Galleries"+
-	"All"+
-	"All angles"+
-	"Front"+
-	"Three-quarter"+
-	"Side"+
-	"From above"+
-	"From below"+
-	"Short"+
-	"Medium"+
-	"Shoulder-length"+
-	"Long"+
-	"Spring"+
-	"Summer"+
-	"Autumn"+
-	"Winter"+
-	"Indoor"+
-	"City"+
-	"Nature"+
-	"Party"+
-	"Swimwear"+
-	"Lingerie"+
-	"Sexy"+
-	"18+"+
-	"Couldn't load the gallery"+
-	"Retry"+
-	"Style"+
-	"Studio"+
-	"Street"+
-	"White backdrop"+
-	"Film"+
-	"Anime"+
-	"Extra instructions"+
-	"Anything else, such as lighting or background"+
-	"Add to favorites"+
-	"Remove from favorites"+
-	"Favorites"+
-	"My clothes"+
-	"Outfit gallery"+
-	"Add clothes"+
-	"Wearing"+
-	"Wear it"+
-	"No favorites yet"+
-	"Tap ♡ on an outfit in the gallery to keep it here."+
-	"No clothes added yet"+
-	"Add a photo of clothes laid flat or on a hanger."+
-	"Same face, another outfit"+
-	"Face used"+
-	"Pose used"+
-	"Again"+
-	"Generate again"+
-	"Save to Works"+
-	"In Works"+
-	"See"+
-	"Export"+
-	"Exported"+
-	"Deleted"+
-	"Delete"+
-	"Delete this picture?"+
-	"It is removed from this device."+
-	"Are you 18 or older?"+
-	"This shows adult content, for people 18 and older only."+
-	"I'm 18 or older"+
-	"I'm under 18"+
-	"18+ categories"+
-	"Show the galleries' 18+ categories without asking your age"+
-	"Couldn't save"+
-	"Back to the look"+
-	"Show"+
-	"Your lookbook is empty"+
-	"Generate a look and save it to Works to keep it here."+
-	"No favorite pictures yet"+
-	"Make your first look"+
-	"AI service"+
-	"AI service settings"+
-	"Set up an AI service and test the connection, and you can start making looks."+
-	"Provider"+
-	"Custom (OpenAI-compatible)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"Get an API key"+
-	"Advanced"+
-	"Portrait"+
-	"Square"+
-	"Landscape"+
-	"Reset to defaults"+
-	"Version"+
-	"Development build"+
-	"Check for updates"+
-	"Settings…"+
-	"Check for Updates…"+
-	"Edit"+
-	"Window"+
-	"Address"+
-	"API key"+
-	"API key (optional)"+
-	"Show"+
-	"Hide"+
-	"Model"+
-	"Deployment name"+
-	"Search models"+
-	"No model matches"+
-	"List the models again"+
-	"Size"+
-	"Test connection"+
-	"Test again"+
-	"Connected; you can start making looks."+
-	"Not tested yet"+
-	"Testing…"+
-	"Couldn't connect"+
-	"No AI service"+
-	"The key stays in this device's keychain. Requests go straight from your device to the service you set up, through no other server."+
-	"Requests go straight from your device to your own server, through no other server, at no cost."+
-	"This web version keeps no key once the page closes; enter it again after a reload. Requests go straight from your browser to the service you set up."+
-	"In the web version, pictures and clothes last as long as this page. Export the ones you want to keep."+
-	"This device has no secure store for the key."+
-	"About"+
-	"Sources"+
-	"Settings"+
-	"General"+
-	"Language"+
-	"System"+
-	"English"+
-	"Source code"+
-	"License"+
-	"Poses"+
-	"Outfits"+
-	"Faces"+
-	"Backgrounds"+
-	"Each gallery image is fetched only when you use it; the app neither bundles nor redistributes them."+
-	"Enter the API key first."+
-	"The service refused the key. Check that it is right and may use this model."+
-	"The address or the model wasn't found. Check them in the AI settings."+
-	"Too many requests, or the account is out of credit. Try again later, or check its balance."+
-	"The service's safety check stopped this picture. Try another outfit or pose, or another service."+
-	"The service refused the request."+
-	"The service had a problem. Try again later."+
-	"The service took too long to answer. Try again."+
-	"Couldn't reach the service. Check the network and the address."+
-	"The service answered without a picture. Try again, or change the look.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		33,
-		6,
-		8,
-		5,
-		2,
-		8,
-		9,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		4,
-		6,
-		4,
-		5,
-		10,
-		13,
-		21,
-		13,
-		16,
-		12,
-		19,
-		5,
-		4,
-		4,
-		5,
-		12,
-		10,
-		11,
-		8,
-		32,
-		20,
-		27,
-		36,
-		10,
-		6,
-		17,
-		11,
-		11,
-		7,
-		17,
-		8,
-		9,
-		3,
-		10,
-		5,
-		13,
-		4,
-		10,
-		10,
-		5,
-		6,
-		15,
-		4,
-		6,
-		6,
-		6,
-		6,
-		6,
-		4,
-		6,
-		5,
-		8,
-		8,
-		4,
-		3,
-		25,
-		5,
-		5,
-		6,
-		6,
-		14,
-		4,
-		5,
-		18,
-		45,
-		16,
-		21,
-		9,
-		10,
-		14,
-		11,
-		7,
-		7,
-		16,
-		52,
-		20,
-		48,
-		25,
-		9,
-		9,
-		5,
-		14,
-		13,
-		8,
-		3,
-		6,
-		8,
-		7,
-		6,
-		20,
-		31,
-		20,
-		55,
-		15,
-		12,
-		14,
-		58,
-		13,
-		16,
-		4,
-		22,
-		53,
-		24,
-		20,
-		10,
-		19,
-		77,
-		8,
-		26,
-		14,
-		26,
-		14,
-		8,
-		8,
-		6,
-		9,
-		17,
-		7,
-		17,
-		17,
-		11,
-		20,
-		4,
-		6,
-		7,
-		7,
-		18,
-		4,
-		4,
-		5,
-		15,
-		13,
-		16,
-		21,
-		4,
-		15,
-		10,
-		38,
-		14,
-		10,
-		16,
-		13,
-		130,
-		94,
-		148,
-		101,
-		44,
-		5,
-		7,
-		8,
-		7,
-		8,
-		6,
-		7,
-		11,
-		7,
-		5,
-		7,
-		5,
-		11,
-		99,
-		24,
-		75,
-		69,
-		90,
-		96,
-		32,
-		43,
-		47,
-		62,
-		70,
-	})
+// textsEn are the messages without arguments in en, one a line.
+var textsEn = i18n.NewTextLines(`
+Mirra
+Mirra
 
-// textsDe are the messages without arguments in de.
-var textsDe = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Open Source · kostenlos · ohne Konto"+
-	"Studio"+
-	"Garderobe"+
-	"Werke"+
-	"Ich"+
-	"Bereiche"+
-	"Dieser Look"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Gesicht"+
-	"Outfit"+
-	"Pose"+
-	"Szene"+
-	"Nicht gewählt"+
-	"Kein Hintergrund"+
-	"Hintergrund entfernen"+
-	"Gesicht wählen"+
-	"Outfit wählen"+
-	"Pose festlegen"+
-	"Hintergrund wählen"+
-	"Schritte"+
-	"Fertig"+
-	"Zurück"+
-	"Schließen"+
-	"Weiter: Outfit"+
-	"Weiter: Pose"+
-	"Überrasch mich"+
-	"Erstellen"+
-	"Erstellen · KI-Dienst einrichten"+
-	"Wähle zuerst eine Pose."+
-	"Richte zuerst einen KI-Dienst ein."+
-	"Kostenlos und Open Source; einmal einrichten"+
-	"Wird erstellt"+
-	"Abbrechen"+
-	"Erstellen fehlgeschlagen"+
-	"Gesicht ändern"+
-	"Pose ändern"+
-	"Vergrößern"+
-	"Spaltenbreite ändern"+
-	"Verkleinern"+
-	"Galerien"+
-	"Alle"+
-	"Alle Winkel"+
-	"Frontal"+
-	"Halbprofil"+
-	"Profil"+
-	"Von oben"+
-	"Von unten"+
-	"Kurz"+
-	"Mittellang"+
-	"Schulterlang"+
-	"Lang"+
-	"Frühling"+
-	"Sommer"+
-	"Herbst"+
-	"Winter"+
-	"Innen"+
-	"Stadt"+
-	"Natur"+
-	"Party"+
-	"Bademode"+
-	"Dessous"+
-	"Sexy"+
-	"18+"+
-	"Galerie konnte nicht geladen werden"+
-	"Erneut versuchen"+
-	"Stil"+
-	"Studio"+
-	"Straße"+
-	"Weißer Hintergrund"+
-	"Film"+
-	"Anime"+
-	"Zusätzliche Anweisungen"+
-	"Sonst noch etwas, etwa Licht oder Hintergrund"+
-	"Zu Favoriten hinzufügen"+
-	"Aus Favoriten entfernen"+
-	"Favoriten"+
-	"Meine Kleidung"+
-	"Outfit-Galerie"+
-	"Kleidung hinzufügen"+
-	"Angezogen"+
-	"Anziehen"+
-	"Noch keine Favoriten"+
-	"Tippe in der Galerie bei einem Outfit auf ♡, um es hier zu behalten."+
-	"Noch keine Kleidung hinzugefügt"+
-	"Füge ein Foto von Kleidung hinzu, flach ausgelegt oder auf einem Bügel."+
-	"Gleiches Gesicht, anderes Outfit"+
-	"Verwendetes Gesicht"+
-	"Verwendete Pose"+
-	"Nochmal"+
-	"Nochmal erstellen"+
-	"In Werken sichern"+
-	"In Werken"+
-	"Ansehen"+
-	"Exportieren"+
-	"Exportiert"+
-	"Gelöscht"+
-	"Löschen"+
-	"Dieses Bild löschen?"+
-	"Es wird von diesem Gerät entfernt."+
-	"Bist du 18 oder älter?"+
-	"Hier werden Inhalte für Erwachsene gezeigt, nur für Personen ab 18."+
-	"Ich bin 18 oder älter"+
-	"Ich bin unter 18"+
-	"18+-Kategorien"+
-	"Die 18+-Kategorien der Galerien zeigen, ohne nach dem Alter zu fragen"+
-	"Sichern fehlgeschlagen"+
-	"Zurück zum Look"+
-	"Anzeigen"+
-	"Dein Lookbook ist leer"+
-	"Erstelle einen Look und sichere ihn in Werken, um ihn hier zu behalten."+
-	"Noch keine Lieblingsbilder"+
-	"Erstelle deinen ersten Look"+
-	"KI-Dienst"+
-	"KI-Dienst-Einstellungen"+
-	"Richte einen KI-Dienst ein und teste die Verbindung, dann kannst du Looks erstellen."+
-	"Anbieter"+
-	"Eigener (OpenAI-kompatibel)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"API-Schlüssel holen"+
-	"Erweitert"+
-	"Hochformat"+
-	"Quadratisch"+
-	"Querformat"+
-	"Auf Standard zurücksetzen"+
-	"Version"+
-	"Entwicklerversion"+
-	"Nach Updates suchen"+
-	"Einstellungen …"+
-	"Nach Updates suchen …"+
-	"Bearbeiten"+
-	"Fenster"+
-	"Adresse"+
-	"API-Schlüssel"+
-	"API-Schlüssel (optional)"+
-	"Einblenden"+
-	"Ausblenden"+
-	"Modell"+
-	"Deployment-Name"+
-	"Modelle suchen"+
-	"Kein passendes Modell"+
-	"Modelle neu laden"+
-	"Größe"+
-	"Verbindung testen"+
-	"Erneut testen"+
-	"Verbunden; du kannst Looks erstellen."+
-	"Noch nicht getestet"+
-	"Wird getestet …"+
-	"Keine Verbindung"+
-	"Kein KI-Dienst"+
-	"Der Schlüssel bleibt im Schlüsselbund dieses Geräts. Anfragen gehen direkt von deinem Gerät an den eingerichteten Dienst, über keinen anderen Server."+
-	"Anfragen gehen direkt von deinem Gerät an deinen eigenen Server, über keinen anderen Server und kostenlos."+
-	"Diese Webversion behält keinen Schlüssel, sobald die Seite geschlossen wird; gib ihn nach dem Neuladen erneut ein. Anfragen gehen direkt von deinem Browser an den eingerichteten Dienst."+
-	"In der Webversion bleiben Bilder und Kleidung nur erhalten, solange diese Seite offen ist. Exportiere, was du behalten möchtest."+
-	"Dieses Gerät hat keinen sicheren Speicher für den Schlüssel."+
-	"Über"+
-	"Quellen"+
-	"Einstellungen"+
-	"Allgemein"+
-	"Sprache"+
-	"System"+
-	"Deutsch"+
-	"Quellcode"+
-	"Lizenz"+
-	"Posen"+
-	"Outfits"+
-	"Gesichter"+
-	"Hintergründe"+
-	"Jedes Galeriebild wird erst geladen, wenn du es verwendest; die App liefert sie weder mit noch verbreitet sie sie weiter."+
-	"Gib zuerst den API-Schlüssel ein."+
-	"Der Dienst hat den Schlüssel abgelehnt. Prüfe, ob er stimmt und für dieses Modell freigegeben ist."+
-	"Adresse oder Modell nicht gefunden. Prüfe sie in den KI-Einstellungen."+
-	"Zu viele Anfragen, oder das Konto hat kein Guthaben mehr. Versuch es später erneut oder prüfe das Guthaben."+
-	"Die Sicherheitsprüfung des Dienstes hat dieses Bild gestoppt. Versuch ein anderes Outfit, eine andere Pose oder einen anderen Dienst."+
-	"Der Dienst hat die Anfrage abgelehnt."+
-	"Beim Dienst ist ein Fehler aufgetreten. Versuch es später erneut."+
-	"Der Dienst hat zu lange gebraucht. Versuch es erneut."+
-	"Dienst nicht erreichbar. Prüfe das Netzwerk und die Adresse."+
-	"Der Dienst hat ohne Bild geantwortet. Versuch es erneut oder ändere den Look.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		38,
-		6,
-		9,
-		5,
-		3,
-		8,
-		11,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		7,
-		6,
-		4,
-		5,
-		14,
-		16,
-		21,
-		15,
-		14,
-		14,
-		19,
-		8,
-		6,
-		7,
-		10,
-		14,
-		12,
-		15,
-		9,
-		33,
-		24,
-		34,
-		44,
-		13,
-		9,
-		24,
-		15,
-		12,
-		12,
-		21,
-		11,
-		8,
-		4,
-		11,
-		7,
-		10,
-		6,
-		8,
-		9,
-		4,
-		10,
-		12,
-		4,
-		9,
-		6,
-		6,
-		6,
-		5,
-		5,
-		5,
-		5,
-		8,
-		7,
-		4,
-		3,
-		35,
-		16,
-		4,
-		6,
-		7,
-		19,
-		4,
-		5,
-		24,
-		45,
-		24,
-		23,
-		9,
-		14,
-		14,
-		20,
-		9,
-		8,
-		20,
-		70,
-		32,
-		73,
-		32,
-		19,
-		15,
-		7,
-		17,
-		17,
-		9,
-		7,
-		11,
-		10,
-		9,
-		8,
-		21,
-		35,
-		23,
-		69,
-		22,
-		16,
-		14,
-		69,
-		22,
-		16,
-		8,
-		22,
-		71,
-		26,
-		27,
-		9,
-		23,
-		84,
-		8,
-		27,
-		14,
-		26,
-		20,
-		9,
-		10,
-		11,
-		10,
-		26,
-		7,
-		17,
-		19,
-		17,
-		23,
-		10,
-		7,
-		7,
-		14,
-		25,
-		10,
-		10,
-		6,
-		15,
-		14,
-		21,
-		17,
-		7,
-		17,
-		13,
-		37,
-		19,
-		17,
-		16,
-		14,
-		154,
-		108,
-		187,
-		129,
-		63,
-		5,
-		7,
-		13,
-		9,
-		7,
-		6,
-		7,
-		9,
-		6,
-		5,
-		7,
-		9,
-		13,
-		121,
-		34,
-		101,
-		71,
-		109,
-		134,
-		37,
-		66,
-		53,
-		61,
-		78,
-	})
+OPEN SOURCE
+Open source · free · no account
+Studio
+Wardrobe
+Works
+Me
+Sections
+This look
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Face
+Outfit
+Pose
+Scene
+Not chosen
+No background
+Remove the background
+Choose a face
+Choose an outfit
+Set the pose
+Choose a background
+Steps
+Done
+Back
+Close
+Next: outfit
+Next: pose
+Surprise me
+Generate
+Generate · set up an AI service
+Choose a pose first.
+Set up an AI service first.
+Free and open source; set it up once
+Generating
+Cancel
+Generation failed
+Change face
+Change pose
+Zoom in
+Resize the column
+Zoom out
+Galleries
+All
+All angles
+Front
+Three-quarter
+Side
+From above
+From below
+Short
+Medium
+Shoulder-length
+Long
+Spring
+Summer
+Autumn
+Winter
+Indoor
+City
+Nature
+Party
+Swimwear
+Lingerie
+Sexy
+18+
+Couldn't load the gallery
+Retry
+Style
+Studio
+Street
+White backdrop
+Film
+Anime
+Extra instructions
+Anything else, such as lighting or background
+Add to favorites
+Remove from favorites
+Favorites
+My clothes
+Outfit gallery
+Add clothes
+Wearing
+Wear it
+No favorites yet
+Tap ♡ on an outfit in the gallery to keep it here.
+No clothes added yet
+Add a photo of clothes laid flat or on a hanger.
+Same face, another outfit
+Face used
+Pose used
+Again
+Generate again
+Save to Works
+In Works
+See
+Export
+Exported
+Deleted
+Delete
+Delete this picture?
+It is removed from this device.
+Are you 18 or older?
+This shows adult content, for people 18 and older only.
+I'm 18 or older
+I'm under 18
+18+ categories
+Show the galleries' 18+ categories without asking your age
+Couldn't save
+Back to the look
+Show
+Your lookbook is empty
+Generate a look and save it to Works to keep it here.
+No favorite pictures yet
+Make your first look
+AI service
+AI service settings
+Set up an AI service and test the connection, and you can start making looks.
+Provider
+Custom (OpenAI-compatible)
+Volcengine Ark
+Alibaba Cloud Model Studio
+Get an API key
+Advanced
+Portrait
+Square
+Landscape
+Reset to defaults
+Version
+Development build
+Check for updates
+Settings…
+Check for Updates…
+Edit
+Window
+Address
+API key
+API key (optional)
+Show
+Hide
+Model
+Deployment name
+Search models
+No model matches
+List the models again
+Size
+Test connection
+Test again
+Connected; you can start making looks.
+Not tested yet
+Testing…
+Couldn't connect
+No AI service
+The key stays in this device's keychain. Requests go straight from your device to the service you set up, through no other server.
+Requests go straight from your device to your own server, through no other server, at no cost.
+This web version keeps no key once the page closes; enter it again after a reload. Requests go straight from your browser to the service you set up.
+In the web version, pictures and clothes last as long as this page. Export the ones you want to keep.
+This device has no secure store for the key.
+About
+Sources
+Settings
+General
+Language
+System
+English
+Source code
+License
+Poses
+Outfits
+Faces
+Backgrounds
+Each gallery image is fetched only when you use it; the app neither bundles nor redistributes them.
+Enter the API key first.
+The service refused the key. Check that it is right and may use this model.
+The address or the model wasn't found. Check them in the AI settings.
+Too many requests, or the account is out of credit. Try again later, or check its balance.
+The service's safety check stopped this picture. Try another outfit or pose, or another service.
+The service refused the request.
+The service had a problem. Try again later.
+The service took too long to answer. Try again.
+Couldn't reach the service. Check the network and the address.
+The service answered without a picture. Try again, or change the look.
+`)
 
-// textsEs are the messages without arguments in es.
-var textsEs = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Código abierto · gratis · sin cuenta"+
-	"Estudio"+
-	"Armario"+
-	"Obras"+
-	"Yo"+
-	"Secciones"+
-	"Este look"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Rostro"+
-	"Atuendo"+
-	"Pose"+
-	"Fondo"+
-	"Sin elegir"+
-	"Sin fondo"+
-	"Quitar el fondo"+
-	"Elige un rostro"+
-	"Elige un atuendo"+
-	"Elige la pose"+
-	"Elige un fondo"+
-	"Pasos"+
-	"Listo"+
-	"Atrás"+
-	"Cerrar"+
-	"Siguiente: atuendo"+
-	"Siguiente: pose"+
-	"Sorpréndeme"+
-	"Generar"+
-	"Generar · configura un servicio de IA"+
-	"Elige primero una pose."+
-	"Configura primero un servicio de IA."+
-	"Gratis y de código abierto; configúralo una vez"+
-	"Generando"+
-	"Cancelar"+
-	"No se pudo generar"+
-	"Cambiar rostro"+
-	"Cambiar pose"+
-	"Acercar"+
-	"Cambiar el ancho de la columna"+
-	"Alejar"+
-	"Galerías"+
-	"Todo"+
-	"Todos los ángulos"+
-	"De frente"+
-	"Tres cuartos"+
-	"De perfil"+
-	"Desde arriba"+
-	"Desde abajo"+
-	"Corto"+
-	"Medio"+
-	"Hasta los hombros"+
-	"Largo"+
-	"Primavera"+
-	"Verano"+
-	"Otoño"+
-	"Invierno"+
-	"Interior"+
-	"Ciudad"+
-	"Naturaleza"+
-	"Fiesta"+
-	"Baño"+
-	"Lencería"+
-	"Sexy"+
-	"18+"+
-	"No se pudo cargar la galería"+
-	"Reintentar"+
-	"Estilo"+
-	"Estudio"+
-	"Calle"+
-	"Fondo blanco"+
-	"Película"+
-	"Anime"+
-	"Instrucciones adicionales"+
-	"Algo más, como la luz o el fondo"+
-	"Añadir a favoritos"+
-	"Quitar de favoritos"+
-	"Favoritos"+
-	"Mi ropa"+
-	"Galería de atuendos"+
-	"Añadir ropa"+
-	"Puesto"+
-	"Ponértelo"+
-	"Aún no hay favoritos"+
-	"Toca ♡ en un atuendo de la galería para guardarlo aquí."+
-	"Aún no has añadido ropa"+
-	"Añade una foto de ropa extendida o en una percha."+
-	"El mismo rostro, otro atuendo"+
-	"Rostro usado"+
-	"Pose usada"+
-	"Otra vez"+
-	"Generar de nuevo"+
-	"Guardar en Obras"+
-	"En Obras"+
-	"Ver"+
-	"Exportar"+
-	"Exportado"+
-	"Eliminado"+
-	"Eliminar"+
-	"¿Eliminar esta imagen?"+
-	"Se quitará de este dispositivo."+
-	"¿Tienes 18 años o más?"+
-	"Esto muestra contenido para adultos, solo para mayores de 18 años."+
-	"Tengo 18 años o más"+
-	"Soy menor de 18"+
-	"Categorías 18+"+
-	"Mostrar las categorías 18+ de las galerías sin preguntar la edad"+
-	"No se pudo guardar"+
-	"Volver al look"+
-	"Mostrar"+
-	"Tu lookbook está vacío"+
-	"Genera un look y guárdalo en Obras para tenerlo aquí."+
-	"Aún no hay imágenes favoritas"+
-	"Crea tu primer look"+
-	"Servicio de IA"+
-	"Ajustes del servicio de IA"+
-	"Configura un servicio de IA y prueba la conexión para empezar a crear looks."+
-	"Proveedor"+
-	"Personalizado (compatible con OpenAI)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"Obtener una clave de API"+
-	"Avanzado"+
-	"Vertical"+
-	"Cuadrado"+
-	"Horizontal"+
-	"Restablecer valores predeterminados"+
-	"Versión"+
-	"Versión de desarrollo"+
-	"Buscar actualizaciones"+
-	"Ajustes…"+
-	"Buscar actualizaciones…"+
-	"Edición"+
-	"Ventana"+
-	"Dirección"+
-	"Clave de API"+
-	"Clave de API (opcional)"+
-	"Mostrar"+
-	"Ocultar"+
-	"Modelo"+
-	"Nombre de la implementación"+
-	"Buscar modelos"+
-	"Ningún modelo coincide"+
-	"Volver a listar los modelos"+
-	"Tamaño"+
-	"Probar conexión"+
-	"Probar de nuevo"+
-	"Conectado; ya puedes crear looks."+
-	"Aún sin probar"+
-	"Probando…"+
-	"No se pudo conectar"+
-	"Sin servicio de IA"+
-	"La clave se queda en el llavero de este dispositivo. Las solicitudes van directamente de tu dispositivo al servicio que configuraste, sin pasar por ningún otro servidor."+
-	"Las solicitudes van directamente de tu dispositivo a tu propio servidor, sin pasar por ningún otro servidor y sin coste."+
-	"Esta versión web no guarda la clave al cerrar la página; vuelve a introducirla tras recargar. Las solicitudes van directamente de tu navegador al servicio que configuraste."+
-	"En la versión web, las imágenes y la ropa duran lo que dure esta página. Exporta las que quieras conservar."+
-	"Este dispositivo no tiene un almacén seguro para la clave."+
-	"Acerca de"+
-	"Fuentes"+
-	"Ajustes"+
-	"General"+
-	"Idioma"+
-	"Sistema"+
-	"Español"+
-	"Código fuente"+
-	"Licencia"+
-	"Poses"+
-	"Atuendos"+
-	"Rostros"+
-	"Fondos"+
-	"Cada imagen de las galerías se descarga solo cuando la usas; la app no las incluye ni las redistribuye."+
-	"Introduce primero la clave de API."+
-	"El servicio rechazó la clave. Comprueba que sea correcta y que pueda usar este modelo."+
-	"No se encontró la dirección o el modelo. Revísalos en los ajustes de IA."+
-	"Demasiadas solicitudes, o la cuenta se quedó sin saldo. Inténtalo más tarde o revisa el saldo."+
-	"El filtro de seguridad del servicio bloqueó esta imagen. Prueba otro atuendo, otra pose u otro servicio."+
-	"El servicio rechazó la solicitud."+
-	"El servicio tuvo un problema. Inténtalo más tarde."+
-	"El servicio tardó demasiado en responder. Inténtalo de nuevo."+
-	"No se pudo conectar con el servicio. Revisa la red y la dirección."+
-	"El servicio respondió sin ninguna imagen. Inténtalo de nuevo o cambia el look.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		39,
-		7,
-		7,
-		5,
-		2,
-		9,
-		9,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		6,
-		7,
-		4,
-		5,
-		10,
-		9,
-		15,
-		15,
-		16,
-		13,
-		14,
-		5,
-		5,
-		6,
-		6,
-		18,
-		15,
-		12,
-		7,
-		38,
-		23,
-		36,
-		49,
-		9,
-		8,
-		18,
-		14,
-		12,
-		7,
-		30,
-		6,
-		9,
-		4,
-		18,
-		9,
-		12,
-		9,
-		12,
-		11,
-		5,
-		5,
-		17,
-		5,
-		9,
-		6,
-		6,
-		8,
-		8,
-		6,
-		10,
-		6,
-		5,
-		9,
-		4,
-		3,
-		29,
-		10,
-		6,
-		7,
-		5,
-		12,
-		9,
-		5,
-		25,
-		33,
-		19,
-		19,
-		9,
-		7,
-		20,
-		12,
-		6,
-		10,
-		21,
-		59,
-		25,
-		50,
-		29,
-		12,
-		10,
-		8,
-		16,
-		16,
-		8,
-		3,
-		8,
-		9,
-		9,
-		8,
-		23,
-		32,
-		25,
-		67,
-		21,
-		15,
-		15,
-		66,
-		18,
-		14,
-		7,
-		24,
-		55,
-		31,
-		19,
-		14,
-		26,
-		77,
-		9,
-		37,
-		14,
-		26,
-		24,
-		8,
-		8,
-		8,
-		10,
-		35,
-		8,
-		22,
-		22,
-		10,
-		25,
-		8,
-		7,
-		10,
-		12,
-		23,
-		7,
-		7,
-		6,
-		28,
-		14,
-		23,
-		27,
-		7,
-		16,
-		15,
-		33,
-		15,
-		11,
-		19,
-		18,
-		170,
-		121,
-		174,
-		110,
-		59,
-		9,
-		7,
-		7,
-		7,
-		6,
-		7,
-		8,
-		14,
-		8,
-		5,
-		8,
-		7,
-		6,
-		104,
-		34,
-		87,
-		75,
-		97,
-		105,
-		34,
-		52,
-		63,
-		67,
-		80,
-	})
+// textsDe are the messages without arguments in de, one a line.
+var textsDe = i18n.NewTextLines(`
+Mirra
+Mirra
 
-// textsFr are the messages without arguments in fr.
-var textsFr = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Open source · gratuit · sans compte"+
-	"Studio"+
-	"Garde-robe"+
-	"Créations"+
-	"Moi"+
-	"Sections"+
-	"Ce look"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Visage"+
-	"Tenue"+
-	"Pose"+
-	"Décor"+
-	"Non choisi"+
-	"Sans décor"+
-	"Retirer le décor"+
-	"Choisir un visage"+
-	"Choisir une tenue"+
-	"Définir la pose"+
-	"Choisir un décor"+
-	"Étapes"+
-	"Terminé"+
-	"Retour"+
-	"Fermer"+
-	"Suivant\u00a0: tenue"+
-	"Suivant\u00a0: pose"+
-	"Surprenez-moi"+
-	"Générer"+
-	"Générer · configurer un service d’IA"+
-	"Choisissez d’abord une pose."+
-	"Configurez d’abord un service d’IA."+
-	"Gratuit et open source\u00a0; à configurer une seule fois"+
-	"Génération en cours"+
-	"Annuler"+
-	"Échec de la génération"+
-	"Changer de visage"+
-	"Changer de pose"+
-	"Zoom avant"+
-	"Redimensionner la colonne"+
-	"Zoom arrière"+
-	"Galeries"+
-	"Tout"+
-	"Tous les angles"+
-	"Face"+
-	"Trois-quarts"+
-	"Profil"+
-	"Plongée"+
-	"Contre-plongée"+
-	"Courts"+
-	"Mi-longs"+
-	"Aux épaules"+
-	"Longs"+
-	"Printemps"+
-	"Été"+
-	"Automne"+
-	"Hiver"+
-	"Intérieur"+
-	"Ville"+
-	"Nature"+
-	"Soirée"+
-	"Maillots de bain"+
-	"Lingerie"+
-	"Sexy"+
-	"18+"+
-	"Impossible de charger la galerie"+
-	"Réessayer"+
-	"Style"+
-	"Studio"+
-	"Rue"+
-	"Fond blanc"+
-	"Argentique"+
-	"Anime"+
-	"Instructions supplémentaires"+
-	"Autre chose, comme l’éclairage ou l’arrière-plan"+
-	"Ajouter aux favoris"+
-	"Retirer des favoris"+
-	"Favoris"+
-	"Mes vêtements"+
-	"Galerie de tenues"+
-	"Ajouter des vêtements"+
-	"Porté"+
-	"Porter"+
-	"Aucun favori"+
-	"Touchez ♡ sur une tenue de la galerie pour la retrouver ici."+
-	"Aucun vêtement ajouté"+
-	"Ajoutez une photo de vêtements posés à plat ou sur un cintre."+
-	"Même visage, autre tenue"+
-	"Visage utilisé"+
-	"Pose utilisée"+
-	"Encore"+
-	"Générer à nouveau"+
-	"Enregistrer dans Créations"+
-	"Dans Créations"+
-	"Voir"+
-	"Exporter"+
-	"Exporté"+
-	"Supprimé"+
-	"Supprimer"+
-	"Supprimer cette image\u00a0?"+
-	"Elle sera supprimée de cet appareil."+
-	"Avez-vous 18 ans ou plus\u00a0?"+
-	"Ce contenu est réservé aux adultes de 18 ans et plus."+
-	"J’ai 18 ans ou plus"+
-	"J’ai moins de 18 ans"+
-	"Catégories 18+"+
-	"Afficher les catégories 18+ des galeries sans demander votre âge"+
-	"Impossible d’enregistrer"+
-	"Retour au look"+
-	"Afficher"+
-	"Votre lookbook est vide"+
-	"Générez un look et enregistrez-le dans Créations pour le retrouver ici."+
-	"Aucune image favorite"+
-	"Créer votre premier look"+
-	"Service d’IA"+
-	"Réglages du service d’IA"+
-	"Configurez un service d’IA et testez la connexion pour commencer à créer des looks."+
-	"Fournisseur"+
-	"Personnalisé (compatible OpenAI)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"Obtenir une clé API"+
-	"Avancé"+
-	"Portrait"+
-	"Carré"+
-	"Paysage"+
-	"Rétablir les valeurs par défaut"+
-	"Version"+
-	"Version de développement"+
-	"Rechercher des mises à jour"+
-	"Réglages…"+
-	"Rechercher des mises à jour…"+
-	"Édition"+
-	"Fenêtre"+
-	"Adresse"+
-	"Clé API"+
-	"Clé API (facultative)"+
-	"Afficher"+
-	"Masquer"+
-	"Modèle"+
-	"Nom du déploiement"+
-	"Rechercher des modèles"+
-	"Aucun modèle ne correspond"+
-	"Relister les modèles"+
-	"Format"+
-	"Tester la connexion"+
-	"Tester à nouveau"+
-	"Connecté\u00a0; vous pouvez commencer à créer des looks."+
-	"Pas encore testé"+
-	"Test en cours…"+
-	"Connexion impossible"+
-	"Aucun service d’IA"+
-	"La clé reste dans le trousseau de cet appareil. Les requêtes vont directement de votre appareil au service configuré, sans passer par un autre serveur."+
-	"Les requêtes vont directement de votre appareil à votre propre serveur, sans passer par un autre serveur et sans frais."+
-	"La version web ne conserve pas la clé après la fermeture de la page\u00a0; saisissez-la à nouveau après un rechargement. Les requêtes vont directement de votre navigateur au service configuré."+
-	"Dans la version web, les images et les vêtements ne sont conservés que tant que cette page reste ouverte. Exportez ceux que vous voulez garder."+
-	"Cet appareil n’a pas de stockage sécurisé pour la clé."+
-	"À propos"+
-	"Sources"+
-	"Réglages"+
-	"Général"+
-	"Langue"+
-	"Système"+
-	"Français"+
-	"Code source"+
-	"Licence"+
-	"Poses"+
-	"Tenues"+
-	"Visages"+
-	"Décors"+
-	"Chaque image des galeries n’est récupérée que lorsque vous l’utilisez\u00a0; l’app ne les intègre ni ne les redistribue."+
-	"Saisissez d’abord la clé API."+
-	"Le service a refusé la clé. Vérifiez qu’elle est correcte et qu’elle autorise ce modèle."+
-	"Adresse ou modèle introuvable. Vérifiez-les dans les réglages d’IA."+
-	"Trop de requêtes, ou crédit du compte épuisé. Réessayez plus tard ou vérifiez le solde."+
-	"Le contrôle de sécurité du service a bloqué cette image. Essayez une autre tenue ou pose, ou un autre service."+
-	"Le service a refusé la requête."+
-	"Le service a rencontré un problème. Réessayez plus tard."+
-	"Le service a mis trop de temps à répondre. Réessayez."+
-	"Impossible de joindre le service. Vérifiez le réseau et l’adresse."+
-	"Le service a répondu sans image. Réessayez ou modifiez le look.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		37,
-		6,
-		10,
-		10,
-		3,
-		8,
-		7,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		6,
-		5,
-		4,
-		6,
-		10,
-		11,
-		17,
-		17,
-		17,
-		16,
-		17,
-		7,
-		8,
-		6,
-		6,
-		16,
-		15,
-		13,
-		9,
-		41,
-		30,
-		39,
-		54,
-		21,
-		7,
-		25,
-		17,
-		15,
-		10,
-		25,
-		13,
-		8,
-		4,
-		15,
-		4,
-		12,
-		6,
-		8,
-		15,
-		6,
-		8,
-		12,
-		5,
-		9,
-		5,
-		7,
-		5,
-		10,
-		5,
-		6,
-		7,
-		16,
-		8,
-		4,
-		3,
-		32,
-		10,
-		5,
-		6,
-		3,
-		10,
-		10,
-		5,
-		29,
-		54,
-		19,
-		19,
-		7,
-		14,
-		17,
-		22,
-		6,
-		6,
-		12,
-		62,
-		23,
-		64,
-		25,
-		15,
-		14,
-		6,
-		20,
-		27,
-		15,
-		4,
-		8,
-		8,
-		9,
-		9,
-		24,
-		37,
-		27,
-		55,
-		21,
-		22,
-		15,
-		66,
-		26,
-		14,
-		8,
-		23,
-		74,
-		21,
-		25,
-		14,
-		27,
-		87,
-		11,
-		33,
-		14,
-		26,
-		20,
-		7,
-		8,
-		6,
-		7,
-		33,
-		7,
-		25,
-		28,
-		12,
-		31,
-		8,
-		8,
-		7,
-		8,
-		22,
-		8,
-		7,
-		7,
-		19,
-		23,
-		27,
-		21,
-		6,
-		19,
-		17,
-		55,
-		17,
-		16,
-		20,
-		20,
-		154,
-		121,
-		194,
-		145,
-		59,
-		9,
-		7,
-		9,
-		9,
-		6,
-		8,
-		9,
-		11,
-		7,
-		5,
-		6,
-		7,
-		7,
-		126,
-		32,
-		96,
-		72,
-		93,
-		114,
-		33,
-		59,
-		56,
-		70,
-		65,
-	})
+OPEN SOURCE
+Open Source · kostenlos · ohne Konto
+Studio
+Garderobe
+Werke
+Ich
+Bereiche
+Dieser Look
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Gesicht
+Outfit
+Pose
+Szene
+Nicht gewählt
+Kein Hintergrund
+Hintergrund entfernen
+Gesicht wählen
+Outfit wählen
+Pose festlegen
+Hintergrund wählen
+Schritte
+Fertig
+Zurück
+Schließen
+Weiter: Outfit
+Weiter: Pose
+Überrasch mich
+Erstellen
+Erstellen · KI-Dienst einrichten
+Wähle zuerst eine Pose.
+Richte zuerst einen KI-Dienst ein.
+Kostenlos und Open Source; einmal einrichten
+Wird erstellt
+Abbrechen
+Erstellen fehlgeschlagen
+Gesicht ändern
+Pose ändern
+Vergrößern
+Spaltenbreite ändern
+Verkleinern
+Galerien
+Alle
+Alle Winkel
+Frontal
+Halbprofil
+Profil
+Von oben
+Von unten
+Kurz
+Mittellang
+Schulterlang
+Lang
+Frühling
+Sommer
+Herbst
+Winter
+Innen
+Stadt
+Natur
+Party
+Bademode
+Dessous
+Sexy
+18+
+Galerie konnte nicht geladen werden
+Erneut versuchen
+Stil
+Studio
+Straße
+Weißer Hintergrund
+Film
+Anime
+Zusätzliche Anweisungen
+Sonst noch etwas, etwa Licht oder Hintergrund
+Zu Favoriten hinzufügen
+Aus Favoriten entfernen
+Favoriten
+Meine Kleidung
+Outfit-Galerie
+Kleidung hinzufügen
+Angezogen
+Anziehen
+Noch keine Favoriten
+Tippe in der Galerie bei einem Outfit auf ♡, um es hier zu behalten.
+Noch keine Kleidung hinzugefügt
+Füge ein Foto von Kleidung hinzu, flach ausgelegt oder auf einem Bügel.
+Gleiches Gesicht, anderes Outfit
+Verwendetes Gesicht
+Verwendete Pose
+Nochmal
+Nochmal erstellen
+In Werken sichern
+In Werken
+Ansehen
+Exportieren
+Exportiert
+Gelöscht
+Löschen
+Dieses Bild löschen?
+Es wird von diesem Gerät entfernt.
+Bist du 18 oder älter?
+Hier werden Inhalte für Erwachsene gezeigt, nur für Personen ab 18.
+Ich bin 18 oder älter
+Ich bin unter 18
+18+-Kategorien
+Die 18+-Kategorien der Galerien zeigen, ohne nach dem Alter zu fragen
+Sichern fehlgeschlagen
+Zurück zum Look
+Anzeigen
+Dein Lookbook ist leer
+Erstelle einen Look und sichere ihn in Werken, um ihn hier zu behalten.
+Noch keine Lieblingsbilder
+Erstelle deinen ersten Look
+KI-Dienst
+KI-Dienst-Einstellungen
+Richte einen KI-Dienst ein und teste die Verbindung, dann kannst du Looks erstellen.
+Anbieter
+Eigener (OpenAI-kompatibel)
+Volcengine Ark
+Alibaba Cloud Model Studio
+API-Schlüssel holen
+Erweitert
+Hochformat
+Quadratisch
+Querformat
+Auf Standard zurücksetzen
+Version
+Entwicklerversion
+Nach Updates suchen
+Einstellungen …
+Nach Updates suchen …
+Bearbeiten
+Fenster
+Adresse
+API-Schlüssel
+API-Schlüssel (optional)
+Einblenden
+Ausblenden
+Modell
+Deployment-Name
+Modelle suchen
+Kein passendes Modell
+Modelle neu laden
+Größe
+Verbindung testen
+Erneut testen
+Verbunden; du kannst Looks erstellen.
+Noch nicht getestet
+Wird getestet …
+Keine Verbindung
+Kein KI-Dienst
+Der Schlüssel bleibt im Schlüsselbund dieses Geräts. Anfragen gehen direkt von deinem Gerät an den eingerichteten Dienst, über keinen anderen Server.
+Anfragen gehen direkt von deinem Gerät an deinen eigenen Server, über keinen anderen Server und kostenlos.
+Diese Webversion behält keinen Schlüssel, sobald die Seite geschlossen wird; gib ihn nach dem Neuladen erneut ein. Anfragen gehen direkt von deinem Browser an den eingerichteten Dienst.
+In der Webversion bleiben Bilder und Kleidung nur erhalten, solange diese Seite offen ist. Exportiere, was du behalten möchtest.
+Dieses Gerät hat keinen sicheren Speicher für den Schlüssel.
+Über
+Quellen
+Einstellungen
+Allgemein
+Sprache
+System
+Deutsch
+Quellcode
+Lizenz
+Posen
+Outfits
+Gesichter
+Hintergründe
+Jedes Galeriebild wird erst geladen, wenn du es verwendest; die App liefert sie weder mit noch verbreitet sie sie weiter.
+Gib zuerst den API-Schlüssel ein.
+Der Dienst hat den Schlüssel abgelehnt. Prüfe, ob er stimmt und für dieses Modell freigegeben ist.
+Adresse oder Modell nicht gefunden. Prüfe sie in den KI-Einstellungen.
+Zu viele Anfragen, oder das Konto hat kein Guthaben mehr. Versuch es später erneut oder prüfe das Guthaben.
+Die Sicherheitsprüfung des Dienstes hat dieses Bild gestoppt. Versuch ein anderes Outfit, eine andere Pose oder einen anderen Dienst.
+Der Dienst hat die Anfrage abgelehnt.
+Beim Dienst ist ein Fehler aufgetreten. Versuch es später erneut.
+Der Dienst hat zu lange gebraucht. Versuch es erneut.
+Dienst nicht erreichbar. Prüfe das Netzwerk und die Adresse.
+Der Dienst hat ohne Bild geantwortet. Versuch es erneut oder ändere den Look.
+`)
 
-// textsIt are the messages without arguments in it.
-var textsIt = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Open source · gratis · senza account"+
-	"Studio"+
-	"Guardaroba"+
-	"Creazioni"+
-	"Profilo"+
-	"Sezioni"+
-	"Questo look"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Viso"+
-	"Outfit"+
-	"Posa"+
-	"Sfondo"+
-	"Non scelto"+
-	"Nessuno sfondo"+
-	"Rimuovi lo sfondo"+
-	"Scegli un viso"+
-	"Scegli un outfit"+
-	"Imposta la posa"+
-	"Scegli uno sfondo"+
-	"Passaggi"+
-	"Fatto"+
-	"Indietro"+
-	"Chiudi"+
-	"Avanti: outfit"+
-	"Avanti: posa"+
-	"Sorprendimi"+
-	"Genera"+
-	"Genera · configura un servizio IA"+
-	"Scegli prima una posa."+
-	"Configura prima un servizio IA."+
-	"Gratis e open source; basta configurarlo una volta"+
-	"Generazione in corso"+
-	"Annulla"+
-	"Generazione non riuscita"+
-	"Cambia viso"+
-	"Cambia posa"+
-	"Ingrandisci"+
-	"Ridimensiona la colonna"+
-	"Riduci"+
-	"Gallerie"+
-	"Tutti"+
-	"Tutte le angolazioni"+
-	"Frontale"+
-	"Tre quarti"+
-	"Di profilo"+
-	"Dall’alto"+
-	"Dal basso"+
-	"Corti"+
-	"Medi"+
-	"Alle spalle"+
-	"Lunghi"+
-	"Primavera"+
-	"Estate"+
-	"Autunno"+
-	"Inverno"+
-	"Interni"+
-	"Città"+
-	"Natura"+
-	"Festa"+
-	"Costumi da bagno"+
-	"Lingerie"+
-	"Sexy"+
-	"18+"+
-	"Impossibile caricare la galleria"+
-	"Riprova"+
-	"Stile"+
-	"Studio"+
-	"Strada"+
-	"Sfondo bianco"+
-	"Pellicola"+
-	"Anime"+
-	"Istruzioni aggiuntive"+
-	"Altro, come luce o sfondo"+
-	"Aggiungi ai preferiti"+
-	"Rimuovi dai preferiti"+
-	"Preferiti"+
-	"I miei vestiti"+
-	"Galleria outfit"+
-	"Aggiungi vestiti"+
-	"Indossato"+
-	"Indossalo"+
-	"Ancora nessun preferito"+
-	"Tocca ♡ su un outfit della galleria per tenerlo qui."+
-	"Ancora nessun vestito aggiunto"+
-	"Aggiungi una foto di vestiti stesi in piano o su una gruccia."+
-	"Stesso viso, altro outfit"+
-	"Viso usato"+
-	"Posa usata"+
-	"Ancora"+
-	"Genera di nuovo"+
-	"Salva nelle creazioni"+
-	"Nelle creazioni"+
-	"Vedi"+
-	"Esporta"+
-	"Esportato"+
-	"Eliminato"+
-	"Elimina"+
-	"Eliminare questa immagine?"+
-	"Verrà rimossa da questo dispositivo."+
-	"Hai almeno 18 anni?"+
-	"Qui ci sono contenuti per adulti, riservati a chi ha almeno 18 anni."+
-	"Ho almeno 18 anni"+
-	"Ho meno di 18 anni"+
-	"Categorie 18+"+
-	"Mostra le categorie 18+ delle gallerie senza chiedere l’età"+
-	"Impossibile salvare"+
-	"Torna al look"+
-	"Mostra"+
-	"Il tuo lookbook è vuoto"+
-	"Genera un look e salvalo nelle creazioni per tenerlo qui."+
-	"Ancora nessuna immagine preferita"+
-	"Crea il tuo primo look"+
-	"Servizio IA"+
-	"Impostazioni del servizio IA"+
-	"Configura un servizio IA e prova la connessione, poi puoi iniziare a creare look."+
-	"Fornitore"+
-	"Personalizzato (compatibile con OpenAI)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"Ottieni una chiave API"+
-	"Avanzate"+
-	"Verticale"+
-	"Quadrato"+
-	"Orizzontale"+
-	"Ripristina predefiniti"+
-	"Versione"+
-	"Build di sviluppo"+
-	"Controlla aggiornamenti"+
-	"Impostazioni…"+
-	"Controlla aggiornamenti…"+
-	"Modifica"+
-	"Finestra"+
-	"Indirizzo"+
-	"Chiave API"+
-	"Chiave API (facoltativa)"+
-	"Mostra"+
-	"Nascondi"+
-	"Modello"+
-	"Nome del deployment"+
-	"Cerca modelli"+
-	"Nessun modello corrisponde"+
-	"Ricarica l’elenco dei modelli"+
-	"Dimensioni"+
-	"Prova connessione"+
-	"Riprova"+
-	"Connesso; puoi iniziare a creare look."+
-	"Non ancora testato"+
-	"Test in corso…"+
-	"Connessione non riuscita"+
-	"Nessun servizio IA"+
-	"La chiave resta nel portachiavi di questo dispositivo. Le richieste vanno direttamente dal tuo dispositivo al servizio che hai configurato, senza passare da altri server."+
-	"Le richieste vanno direttamente dal tuo dispositivo al tuo server, senza passare da altri server e senza costi."+
-	"La versione web non conserva la chiave dopo la chiusura della pagina; inseriscila di nuovo dopo un ricaricamento. Le richieste vanno direttamente dal tuo browser al servizio che hai configurato."+
-	"Nella versione web, immagini e vestiti durano quanto questa pagina. Esporta quelli che vuoi tenere."+
-	"Questo dispositivo non ha un archivio sicuro per la chiave."+
-	"Informazioni"+
-	"Fonti"+
-	"Impostazioni"+
-	"Generali"+
-	"Lingua"+
-	"Sistema"+
-	"Italiano"+
-	"Codice sorgente"+
-	"Licenza"+
-	"Pose"+
-	"Outfit"+
-	"Visi"+
-	"Sfondi"+
-	"Ogni immagine delle gallerie viene scaricata solo quando la usi; l’app non le include né le ridistribuisce."+
-	"Inserisci prima la chiave API."+
-	"Il servizio ha rifiutato la chiave. Verifica che sia corretta e che possa usare questo modello."+
-	"Indirizzo o modello non trovato. Controllali nelle impostazioni IA."+
-	"Troppe richieste, oppure il credito dell’account è esaurito. Riprova più tardi o controlla il saldo."+
-	"Il controllo di sicurezza del servizio ha bloccato questa immagine. Prova un altro outfit o un’altra posa, oppure un altro servizio."+
-	"Il servizio ha rifiutato la richiesta."+
-	"Il servizio ha avuto un problema. Riprova più tardi."+
-	"Il servizio ha impiegato troppo a rispondere. Riprova."+
-	"Impossibile raggiungere il servizio. Controlla la rete e l’indirizzo."+
-	"Il servizio ha risposto senza un’immagine. Riprova o cambia il look.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		38,
-		6,
-		10,
-		9,
-		7,
-		7,
-		11,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		4,
-		6,
-		4,
-		6,
-		10,
-		14,
-		17,
-		14,
-		16,
-		15,
-		17,
-		8,
-		5,
-		8,
-		6,
-		14,
-		12,
-		11,
-		6,
-		34,
-		22,
-		31,
-		50,
-		20,
-		7,
-		24,
-		11,
-		11,
-		11,
-		23,
-		6,
-		8,
-		5,
-		20,
-		8,
-		10,
-		10,
-		11,
-		9,
-		5,
-		4,
-		11,
-		6,
-		9,
-		6,
-		7,
-		7,
-		7,
-		6,
-		6,
-		5,
-		16,
-		8,
-		4,
-		3,
-		32,
-		7,
-		5,
-		6,
-		6,
-		13,
-		9,
-		5,
-		21,
-		25,
-		21,
-		21,
-		9,
-		14,
-		15,
-		16,
-		9,
-		9,
-		23,
-		54,
-		30,
-		61,
-		25,
-		10,
-		10,
-		6,
-		15,
-		21,
-		15,
-		4,
-		7,
-		9,
-		9,
-		7,
-		26,
-		37,
-		19,
-		68,
-		17,
-		18,
-		13,
-		62,
-		19,
-		13,
-		6,
-		24,
-		57,
-		33,
-		22,
-		11,
-		28,
-		81,
-		9,
-		39,
-		14,
-		26,
-		22,
-		8,
-		9,
-		8,
-		11,
-		22,
-		8,
-		17,
-		23,
-		15,
-		26,
-		8,
-		8,
-		9,
-		10,
-		24,
-		6,
-		8,
-		7,
-		19,
-		13,
-		26,
-		31,
-		10,
-		17,
-		7,
-		38,
-		18,
-		16,
-		24,
-		18,
-		170,
-		111,
-		194,
-		99,
-		59,
-		12,
-		5,
-		12,
-		8,
-		6,
-		7,
-		8,
-		15,
-		7,
-		4,
-		6,
-		4,
-		6,
-		110,
-		30,
-		95,
-		67,
-		104,
-		134,
-		38,
-		53,
-		54,
-		71,
-		70,
-	})
+// textsEs are the messages without arguments in es, one a line.
+var textsEs = i18n.NewTextLines(`
+Mirra
+Mirra
 
-// textsJa are the messages without arguments in ja.
-var textsJa = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"オープンソース · 無料 · アカウント不要"+
-	"スタジオ"+
-	"ワードローブ"+
-	"作品"+
-	"マイページ"+
-	"セクション"+
-	"今回のコーデ"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"顔"+
-	"服装"+
-	"ポーズ"+
-	"背景"+
-	"未選択"+
-	"背景なし"+
-	"背景を外す"+
-	"顔を選ぶ"+
-	"服装を選ぶ"+
-	"ポーズを決める"+
-	"背景を選ぶ"+
-	"ステップ"+
-	"完了"+
-	"戻る"+
-	"閉じる"+
-	"次へ · 服装を選ぶ"+
-	"次へ · ポーズを選ぶ"+
-	"おまかせ"+
-	"生成する"+
-	"生成する · AI サービスを設定"+
-	"先にポーズを選んでください。"+
-	"先に AI サービスを設定してください。"+
-	"オープンソースで無料、設定は一度だけ"+
-	"生成中"+
-	"キャンセル"+
-	"生成に失敗しました"+
-	"顔を変更"+
-	"ポーズを変更"+
-	"拡大"+
-	"列の幅を調整"+
-	"縮小"+
-	"ギャラリー"+
-	"すべて"+
-	"すべての角度"+
-	"正面"+
-	"斜め"+
-	"横向き"+
-	"俯瞰"+
-	"あおり"+
-	"ショート"+
-	"ミディアム"+
-	"セミロング"+
-	"ロング"+
-	"春"+
-	"夏"+
-	"秋"+
-	"冬"+
-	"屋内"+
-	"街"+
-	"自然"+
-	"パーティー"+
-	"水着"+
-	"ランジェリー"+
-	"セクシー"+
-	"18+"+
-	"ギャラリーを読み込めませんでした"+
-	"再試行"+
-	"スタイル"+
-	"スタジオ"+
-	"ストリート"+
-	"白背景"+
-	"フィルム"+
-	"アニメ"+
-	"追加の指示"+
-	"照明や背景など、そのほかの要望"+
-	"お気に入りに追加"+
-	"お気に入りから削除"+
-	"お気に入り"+
-	"マイ服"+
-	"服装ギャラリー"+
-	"服を追加"+
-	"着用中"+
-	"着て生成"+
-	"お気に入りはまだありません"+
-	"ギャラリーの服装で ♡ をタップすると、ここに保存されます。"+
-	"追加した服はまだありません"+
-	"平置きかハンガーに掛けた服の写真を追加してください。"+
-	"同じ顔で、別の服装に"+
-	"使用した顔"+
-	"使用したポーズ"+
-	"もう一度"+
-	"もう一度生成"+
-	"作品に保存"+
-	"作品に保存済み"+
-	"見る"+
-	"書き出す"+
-	"書き出しました"+
-	"削除しました"+
-	"削除"+
-	"この画像を削除しますか？"+
-	"このデバイスから削除されます。"+
-	"18 歳以上ですか？"+
-	"成人向けのコンテンツです。18 歳以上の方のみご覧いただけます。"+
-	"18 歳以上です"+
-	"18 歳未満です"+
-	"18+ カテゴリ"+
-	"ギャラリーの 18+ カテゴリを開くときに年齢を確認しない"+
-	"保存できませんでした"+
-	"コーデに戻る"+
-	"表示"+
-	"ルックブックはまだ空です"+
-	"コーデを生成して「作品に保存」すると、ここに残ります。"+
-	"お気に入りの作品はまだありません"+
-	"最初のコーデを作る"+
-	"AI サービス"+
-	"AI サービスの設定"+
-	"AI サービスを設定して接続をテストすれば、コーデの生成を始められます。"+
-	"プロバイダ"+
-	"カスタム（OpenAI 互換）"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"API Key を取得"+
-	"詳細設定"+
-	"縦長"+
-	"正方形"+
-	"横長"+
-	"デフォルトに戻す"+
-	"バージョン"+
-	"開発版"+
-	"アップデートを確認"+
-	"設定…"+
-	"アップデートを確認…"+
-	"編集"+
-	"ウインドウ"+
-	"アドレス"+
-	"API Key"+
-	"API Key（省略可）"+
-	"表示"+
-	"隠す"+
-	"モデル"+
-	"デプロイ名"+
-	"モデルを検索"+
-	"一致するモデルがありません"+
-	"モデル一覧を再取得"+
-	"サイズ"+
-	"接続をテスト"+
-	"再テスト"+
-	"接続しました。コーデの生成を始められます。"+
-	"未テスト"+
-	"テスト中…"+
-	"接続できませんでした"+
-	"AI サービス未設定"+
-	"キーはこのデバイスのキーチェーンにのみ保存されます。リクエストは他のサーバーを経由せず、デバイスから設定したサービスへ直接送信されます。"+
-	"リクエストは他のサーバーを経由せず、デバイスからご自身のサーバーへ直接送信されます。費用はかかりません。"+
-	"Web 版はページを閉じるとキーを保持しません。再読み込み後はもう一度入力してください。リクエストはブラウザから設定したサービスへ直接送信されます。"+
-	"Web 版では、作品や服の写真はこのページを開いている間だけ保持されます。残したいものは書き出してください。"+
-	"このデバイスにはキーを保存できる安全な保管場所がありません。"+
-	"このアプリについて"+
-	"素材の出典"+
-	"設定"+
-	"一般"+
-	"言語"+
-	"システムに従う"+
-	"日本語"+
-	"ソースコード"+
-	"ライセンス"+
-	"ポーズ"+
-	"服装"+
-	"顔"+
-	"背景素材"+
-	"ギャラリーの画像は使うときにだけ個別に取得します。アプリに同梱したり再配布したりすることはありません。"+
-	"先に API Key を入力してください。"+
-	"サービスがキーを拒否しました。キーが正しいか、このモデルを使えるかを確認してください。"+
-	"アドレスまたはモデルが見つかりません。AI の設定を確認してください。"+
-	"リクエストが多すぎるか、アカウントのクレジットが不足しています。しばらくしてから再試行するか、残高を確認してください。"+
-	"サービスの安全審査によりこの画像は生成されませんでした。別の服装やポーズ、または別のサービスでお試しください。"+
-	"サービスがリクエストを拒否しました。"+
-	"サービスで問題が発生しました。しばらくしてから再試行してください。"+
-	"サービスの応答がタイムアウトしました。再試行してください。"+
-	"サービスに接続できません。ネットワークとアドレスを確認してください。"+
-	"サービスから画像が返されませんでした。再試行するか、コーデを変更してください。",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		56,
-		12,
-		18,
-		6,
-		15,
-		15,
-		18,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		3,
-		6,
-		9,
-		6,
-		9,
-		12,
-		15,
-		12,
-		15,
-		21,
-		15,
-		12,
-		6,
-		6,
-		9,
-		25,
-		28,
-		12,
-		12,
-		40,
-		42,
-		52,
-		54,
-		9,
-		15,
-		27,
-		12,
-		18,
-		6,
-		18,
-		6,
-		15,
-		9,
-		18,
-		6,
-		6,
-		9,
-		6,
-		9,
-		12,
-		15,
-		15,
-		9,
-		3,
-		3,
-		3,
-		3,
-		6,
-		3,
-		6,
-		15,
-		6,
-		18,
-		12,
-		3,
-		48,
-		9,
-		12,
-		12,
-		15,
-		9,
-		12,
-		9,
-		15,
-		45,
-		24,
-		27,
-		15,
-		9,
-		21,
-		12,
-		9,
-		12,
-		39,
-		86,
-		39,
-		78,
-		30,
-		15,
-		21,
-		12,
-		18,
-		15,
-		21,
-		6,
-		12,
-		21,
-		18,
-		6,
-		36,
-		45,
-		24,
-		90,
-		18,
-		18,
-		16,
-		77,
-		30,
-		18,
-		6,
-		36,
-		81,
-		48,
-		27,
-		15,
-		24,
-		102,
-		15,
-		31,
-		14,
-		26,
-		17,
-		12,
-		6,
-		9,
-		6,
-		24,
-		15,
-		9,
-		27,
-		9,
-		30,
-		6,
-		15,
-		12,
-		7,
-		22,
-		6,
-		6,
-		9,
-		15,
-		18,
-		39,
-		27,
-		9,
-		18,
-		12,
-		63,
-		12,
-		15,
-		30,
-		24,
-		204,
-		156,
-		214,
-		154,
-		90,
-		27,
-		15,
-		6,
-		6,
-		6,
-		21,
-		9,
-		18,
-		15,
-		9,
-		6,
-		3,
-		12,
-		153,
-		45,
-		129,
-		99,
-		177,
-		165,
-		54,
-		99,
-		87,
-		102,
-		117,
-	})
+OPEN SOURCE
+Código abierto · gratis · sin cuenta
+Estudio
+Armario
+Obras
+Yo
+Secciones
+Este look
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Rostro
+Atuendo
+Pose
+Fondo
+Sin elegir
+Sin fondo
+Quitar el fondo
+Elige un rostro
+Elige un atuendo
+Elige la pose
+Elige un fondo
+Pasos
+Listo
+Atrás
+Cerrar
+Siguiente: atuendo
+Siguiente: pose
+Sorpréndeme
+Generar
+Generar · configura un servicio de IA
+Elige primero una pose.
+Configura primero un servicio de IA.
+Gratis y de código abierto; configúralo una vez
+Generando
+Cancelar
+No se pudo generar
+Cambiar rostro
+Cambiar pose
+Acercar
+Cambiar el ancho de la columna
+Alejar
+Galerías
+Todo
+Todos los ángulos
+De frente
+Tres cuartos
+De perfil
+Desde arriba
+Desde abajo
+Corto
+Medio
+Hasta los hombros
+Largo
+Primavera
+Verano
+Otoño
+Invierno
+Interior
+Ciudad
+Naturaleza
+Fiesta
+Baño
+Lencería
+Sexy
+18+
+No se pudo cargar la galería
+Reintentar
+Estilo
+Estudio
+Calle
+Fondo blanco
+Película
+Anime
+Instrucciones adicionales
+Algo más, como la luz o el fondo
+Añadir a favoritos
+Quitar de favoritos
+Favoritos
+Mi ropa
+Galería de atuendos
+Añadir ropa
+Puesto
+Ponértelo
+Aún no hay favoritos
+Toca ♡ en un atuendo de la galería para guardarlo aquí.
+Aún no has añadido ropa
+Añade una foto de ropa extendida o en una percha.
+El mismo rostro, otro atuendo
+Rostro usado
+Pose usada
+Otra vez
+Generar de nuevo
+Guardar en Obras
+En Obras
+Ver
+Exportar
+Exportado
+Eliminado
+Eliminar
+¿Eliminar esta imagen?
+Se quitará de este dispositivo.
+¿Tienes 18 años o más?
+Esto muestra contenido para adultos, solo para mayores de 18 años.
+Tengo 18 años o más
+Soy menor de 18
+Categorías 18+
+Mostrar las categorías 18+ de las galerías sin preguntar la edad
+No se pudo guardar
+Volver al look
+Mostrar
+Tu lookbook está vacío
+Genera un look y guárdalo en Obras para tenerlo aquí.
+Aún no hay imágenes favoritas
+Crea tu primer look
+Servicio de IA
+Ajustes del servicio de IA
+Configura un servicio de IA y prueba la conexión para empezar a crear looks.
+Proveedor
+Personalizado (compatible con OpenAI)
+Volcengine Ark
+Alibaba Cloud Model Studio
+Obtener una clave de API
+Avanzado
+Vertical
+Cuadrado
+Horizontal
+Restablecer valores predeterminados
+Versión
+Versión de desarrollo
+Buscar actualizaciones
+Ajustes…
+Buscar actualizaciones…
+Edición
+Ventana
+Dirección
+Clave de API
+Clave de API (opcional)
+Mostrar
+Ocultar
+Modelo
+Nombre de la implementación
+Buscar modelos
+Ningún modelo coincide
+Volver a listar los modelos
+Tamaño
+Probar conexión
+Probar de nuevo
+Conectado; ya puedes crear looks.
+Aún sin probar
+Probando…
+No se pudo conectar
+Sin servicio de IA
+La clave se queda en el llavero de este dispositivo. Las solicitudes van directamente de tu dispositivo al servicio que configuraste, sin pasar por ningún otro servidor.
+Las solicitudes van directamente de tu dispositivo a tu propio servidor, sin pasar por ningún otro servidor y sin coste.
+Esta versión web no guarda la clave al cerrar la página; vuelve a introducirla tras recargar. Las solicitudes van directamente de tu navegador al servicio que configuraste.
+En la versión web, las imágenes y la ropa duran lo que dure esta página. Exporta las que quieras conservar.
+Este dispositivo no tiene un almacén seguro para la clave.
+Acerca de
+Fuentes
+Ajustes
+General
+Idioma
+Sistema
+Español
+Código fuente
+Licencia
+Poses
+Atuendos
+Rostros
+Fondos
+Cada imagen de las galerías se descarga solo cuando la usas; la app no las incluye ni las redistribuye.
+Introduce primero la clave de API.
+El servicio rechazó la clave. Comprueba que sea correcta y que pueda usar este modelo.
+No se encontró la dirección o el modelo. Revísalos en los ajustes de IA.
+Demasiadas solicitudes, o la cuenta se quedó sin saldo. Inténtalo más tarde o revisa el saldo.
+El filtro de seguridad del servicio bloqueó esta imagen. Prueba otro atuendo, otra pose u otro servicio.
+El servicio rechazó la solicitud.
+El servicio tuvo un problema. Inténtalo más tarde.
+El servicio tardó demasiado en responder. Inténtalo de nuevo.
+No se pudo conectar con el servicio. Revisa la red y la dirección.
+El servicio respondió sin ninguna imagen. Inténtalo de nuevo o cambia el look.
+`)
 
-// textsKo are the messages without arguments in ko.
-var textsKo = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"오픈 소스 · 무료 · 계정 불필요"+
-	"스튜디오"+
-	"옷장"+
-	"작품"+
-	"나"+
-	"섹션"+
-	"이번 룩"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"얼굴"+
-	"의상"+
-	"포즈"+
-	"배경"+
-	"선택 안 함"+
-	"배경 없음"+
-	"배경 지우기"+
-	"얼굴 선택"+
-	"의상 고르기"+
-	"포즈 설정"+
-	"배경 선택"+
-	"단계"+
-	"완료"+
-	"뒤로"+
-	"닫기"+
-	"다음: 의상"+
-	"다음: 포즈"+
-	"랜덤 코디"+
-	"생성하기"+
-	"생성하기 · AI 서비스를 먼저 설정하세요"+
-	"먼저 포즈를 선택하세요."+
-	"먼저 AI 서비스를 설정하세요."+
-	"무료 오픈 소스, 한 번만 설정하면 돼요"+
-	"생성 중"+
-	"취소"+
-	"생성 실패"+
-	"얼굴 바꾸기"+
-	"포즈 바꾸기"+
-	"확대"+
-	"열 너비 조절"+
-	"축소"+
-	"갤러리"+
-	"전체"+
-	"모든 각도"+
-	"정면"+
-	"3/4 측면"+
-	"측면"+
-	"하이 앵글"+
-	"로우 앵글"+
-	"단발"+
-	"중단발"+
-	"어깨 기장"+
-	"장발"+
-	"봄"+
-	"여름"+
-	"가을"+
-	"겨울"+
-	"실내"+
-	"도시"+
-	"자연"+
-	"파티"+
-	"수영복"+
-	"란제리"+
-	"섹시"+
-	"18+"+
-	"갤러리를 불러오지 못했어요"+
-	"다시 시도"+
-	"스타일"+
-	"스튜디오"+
-	"스트리트"+
-	"흰 배경"+
-	"필름"+
-	"애니"+
-	"추가 요청"+
-	"조명, 배경 등 추가 요청"+
-	"즐겨찾기에 추가"+
-	"즐겨찾기에서 삭제"+
-	"즐겨찾기"+
-	"내 옷"+
-	"의상 갤러리"+
-	"옷 추가"+
-	"착용 중"+
-	"입어 보기"+
-	"아직 즐겨찾기가 없어요"+
-	"갤러리에서 의상의 ♡를 탭하면 여기에 모여요."+
-	"아직 추가한 옷이 없어요"+
-	"옷을 바닥에 펼치거나 옷걸이에 걸어 찍은 사진을 추가하세요."+
-	"같은 얼굴, 다른 의상"+
-	"사용한 얼굴"+
-	"사용한 포즈"+
-	"다시"+
-	"다시 생성"+
-	"작품에 저장"+
-	"작품에 있음"+
-	"보기"+
-	"내보내기"+
-	"내보냈어요"+
-	"삭제했어요"+
-	"삭제"+
-	"이 이미지를 삭제할까요?"+
-	"이 기기에서 삭제돼요."+
-	"만 18세 이상인가요?"+
-	"성인 콘텐츠예요. 만 18세 이상만 볼 수 있어요."+
-	"만 18세 이상이에요"+
-	"만 18세 미만이에요"+
-	"18+ 카테고리"+
-	"갤러리의 18+ 카테고리를 열 때 나이를 묻지 않아요"+
-	"저장하지 못했어요"+
-	"룩으로 돌아가기"+
-	"보기"+
-	"룩북이 비어 있어요"+
-	"룩을 생성하고 작품에 저장하면 여기에 모여요."+
-	"아직 즐겨찾기한 작품이 없어요"+
-	"첫 룩 만들기"+
-	"AI 서비스"+
-	"AI 서비스 설정"+
-	"AI 서비스를 설정하고 연결을 테스트하면 바로 룩을 만들 수 있어요."+
-	"제공업체"+
-	"사용자 지정(OpenAI 호환)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"API Key 발급받기"+
-	"고급 설정"+
-	"세로"+
-	"정사각형"+
-	"가로"+
-	"기본값으로 재설정"+
-	"버전"+
-	"개발 빌드"+
-	"업데이트 확인"+
-	"설정…"+
-	"업데이트 확인…"+
-	"편집"+
-	"윈도우"+
-	"주소"+
-	"API Key"+
-	"API Key(선택 사항)"+
-	"보기"+
-	"숨기기"+
-	"모델"+
-	"배포 이름"+
-	"모델 검색"+
-	"일치하는 모델이 없어요"+
-	"모델 목록 다시 불러오기"+
-	"크기"+
-	"연결 테스트"+
-	"다시 테스트"+
-	"연결됐어요. 이제 룩을 만들 수 있어요."+
-	"아직 테스트하지 않음"+
-	"테스트 중…"+
-	"연결하지 못했어요"+
-	"AI 서비스 없음"+
-	"Key는 이 기기의 키체인에만 저장돼요. 요청은 다른 서버를 거치지 않고 기기에서 설정한 서비스로 바로 전송돼요."+
-	"요청은 다른 서버를 거치지 않고 기기에서 내가 운영하는 서버로 바로 전송되며, 비용이 들지 않아요."+
-	"웹 버전은 페이지를 닫으면 Key를 보관하지 않아요. 새로고침한 뒤에는 다시 입력하세요. 요청은 브라우저에서 설정한 서비스로 바로 전송돼요."+
-	"웹 버전에서는 이미지와 옷 사진이 이 페이지에만 남아요. 보관하고 싶은 것은 내보내세요."+
-	"이 기기에는 Key를 저장할 보안 저장소가 없어요."+
-	"정보"+
-	"출처"+
-	"설정"+
-	"일반"+
-	"언어"+
-	"시스템 설정"+
-	"한국어"+
-	"소스 코드"+
-	"라이선스"+
-	"포즈"+
-	"의상"+
-	"얼굴"+
-	"배경 소재"+
-	"갤러리 이미지는 사용할 때만 하나씩 가져와요. 앱에 포함하거나 재배포하지 않아요."+
-	"먼저 API Key를 입력하세요."+
-	"서비스가 Key를 거부했어요. Key가 올바른지, 이 모델을 사용할 수 있는지 확인하세요."+
-	"주소나 모델을 찾지 못했어요. AI 설정에서 확인하세요."+
-	"요청이 너무 많거나 계정 크레딧이 부족해요. 잠시 후 다시 시도하거나 잔액을 확인하세요."+
-	"서비스의 안전 검사로 이 이미지가 차단됐어요. 다른 의상이나 포즈, 또는 다른 서비스로 시도해 보세요."+
-	"서비스가 요청을 거부했어요."+
-	"서비스에 문제가 생겼어요. 잠시 후 다시 시도하세요."+
-	"서비스 응답이 너무 늦어요. 다시 시도하세요."+
-	"서비스에 연결할 수 없어요. 네트워크와 주소를 확인하세요."+
-	"서비스가 이미지 없이 응답했어요. 다시 시도하거나 룩을 바꿔 보세요.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		43,
-		12,
-		6,
-		6,
-		3,
-		6,
-		10,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		6,
-		6,
-		6,
-		6,
-		14,
-		13,
-		16,
-		13,
-		16,
-		13,
-		13,
-		6,
-		6,
-		6,
-		6,
-		14,
-		14,
-		13,
-		12,
-		54,
-		33,
-		39,
-		52,
-		10,
-		6,
-		13,
-		16,
-		16,
-		6,
-		17,
-		6,
-		9,
-		6,
-		13,
-		6,
-		10,
-		6,
-		13,
-		13,
-		6,
-		9,
-		13,
-		6,
-		3,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		9,
-		9,
-		6,
-		3,
-		38,
-		13,
-		9,
-		12,
-		12,
-		10,
-		6,
-		6,
-		13,
-		32,
-		22,
-		25,
-		12,
-		7,
-		16,
-		10,
-		10,
-		13,
-		32,
-		63,
-		33,
-		83,
-		28,
-		16,
-		16,
-		6,
-		13,
-		16,
-		16,
-		6,
-		12,
-		15,
-		15,
-		6,
-		33,
-		30,
-		26,
-		62,
-		25,
-		25,
-		16,
-		67,
-		25,
-		22,
-		6,
-		26,
-		63,
-		42,
-		17,
-		12,
-		19,
-		90,
-		12,
-		31,
-		14,
-		26,
-		20,
-		13,
-		6,
-		12,
-		6,
-		25,
-		6,
-		13,
-		19,
-		9,
-		22,
-		6,
-		9,
-		6,
-		7,
-		22,
-		6,
-		9,
-		6,
-		13,
-		13,
-		32,
-		33,
-		6,
-		16,
-		16,
-		52,
-		29,
-		16,
-		25,
-		19,
-		151,
-		135,
-		190,
-		121,
-		64,
-		6,
-		6,
-		6,
-		6,
-		6,
-		16,
-		9,
-		13,
-		12,
-		6,
-		6,
-		6,
-		13,
-		113,
-		34,
-		112,
-		73,
-		121,
-		139,
-		39,
-		71,
-		61,
-		80,
-		94,
-	})
+// textsFr are the messages without arguments in fr, one a line.
+var textsFr = i18n.NewTextLines(`
+Mirra
+Mirra
 
-// textsPtBR are the messages without arguments in pt-BR.
-var textsPtBR = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Código aberto · grátis · sem conta"+
-	"Estúdio"+
-	"Guarda-roupa"+
-	"Criações"+
-	"Eu"+
-	"Seções"+
-	"Este look"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Rosto"+
-	"Roupa"+
-	"Pose"+
-	"Cenário"+
-	"Não escolhido"+
-	"Sem cenário"+
-	"Remover o cenário"+
-	"Escolha um rosto"+
-	"Escolha uma roupa"+
-	"Defina a pose"+
-	"Escolha um cenário"+
-	"Etapas"+
-	"Concluído"+
-	"Voltar"+
-	"Fechar"+
-	"Próximo: roupa"+
-	"Próximo: pose"+
-	"Me surpreenda"+
-	"Gerar"+
-	"Gerar · configure um serviço de IA"+
-	"Escolha uma pose primeiro."+
-	"Configure um serviço de IA primeiro."+
-	"Grátis e de código aberto; configure uma vez só"+
-	"Gerando"+
-	"Cancelar"+
-	"Falha ao gerar"+
-	"Trocar rosto"+
-	"Trocar pose"+
-	"Ampliar"+
-	"Redimensionar a coluna"+
-	"Reduzir"+
-	"Galerias"+
-	"Todos"+
-	"Todos os ângulos"+
-	"Frente"+
-	"Três quartos"+
-	"Perfil"+
-	"De cima"+
-	"De baixo"+
-	"Curto"+
-	"Médio"+
-	"Na altura dos ombros"+
-	"Longo"+
-	"Primavera"+
-	"Verão"+
-	"Outono"+
-	"Inverno"+
-	"Interior"+
-	"Cidade"+
-	"Natureza"+
-	"Festa"+
-	"Moda praia"+
-	"Lingerie"+
-	"Sexy"+
-	"18+"+
-	"Não foi possível carregar a galeria"+
-	"Tentar de novo"+
-	"Estilo"+
-	"Estúdio"+
-	"Rua"+
-	"Fundo branco"+
-	"Filme"+
-	"Anime"+
-	"Instruções extras"+
-	"Algo mais, como iluminação ou fundo"+
-	"Adicionar aos favoritos"+
-	"Remover dos favoritos"+
-	"Favoritos"+
-	"Minhas roupas"+
-	"Galeria de roupas"+
-	"Adicionar roupas"+
-	"Vestindo"+
-	"Vestir"+
-	"Nenhum favorito ainda"+
-	"Toque em ♡ numa roupa da galeria para guardá-la aqui."+
-	"Nenhuma roupa adicionada ainda"+
-	"Adicione uma foto de roupas estendidas ou num cabide."+
-	"Mesmo rosto, outra roupa"+
-	"Rosto usado"+
-	"Pose usada"+
-	"De novo"+
-	"Gerar de novo"+
-	"Salvar em Criações"+
-	"Em Criações"+
-	"Ver"+
-	"Exportar"+
-	"Exportado"+
-	"Excluído"+
-	"Excluir"+
-	"Excluir esta imagem?"+
-	"Ela será removida deste dispositivo."+
-	"Você tem 18 anos ou mais?"+
-	"Isto mostra conteúdo adulto, apenas para maiores de 18 anos."+
-	"Tenho 18 anos ou mais"+
-	"Tenho menos de 18 anos"+
-	"Categorias 18+"+
-	"Mostrar as categorias 18+ das galerias sem perguntar a idade"+
-	"Não foi possível salvar"+
-	"Voltar ao look"+
-	"Mostrar"+
-	"Seu lookbook está vazio"+
-	"Gere um look e salve em Criações para guardá-lo aqui."+
-	"Nenhuma imagem favorita ainda"+
-	"Crie seu primeiro look"+
-	"Serviço de IA"+
-	"Configurações do serviço de IA"+
-	"Configure um serviço de IA e teste a conexão para começar a criar looks."+
-	"Provedor"+
-	"Personalizado (compatível com OpenAI)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"Obter uma chave de API"+
-	"Avançado"+
-	"Retrato"+
-	"Quadrado"+
-	"Paisagem"+
-	"Restaurar padrões"+
-	"Versão"+
-	"Versão de desenvolvimento"+
-	"Verificar atualizações"+
-	"Configurações…"+
-	"Verificar Atualizações…"+
-	"Editar"+
-	"Janela"+
-	"Endereço"+
-	"Chave de API"+
-	"Chave de API (opcional)"+
-	"Mostrar"+
-	"Ocultar"+
-	"Modelo"+
-	"Nome da implantação"+
-	"Buscar modelos"+
-	"Nenhum modelo encontrado"+
-	"Listar os modelos de novo"+
-	"Tamanho"+
-	"Testar conexão"+
-	"Testar de novo"+
-	"Conectado; você já pode criar looks."+
-	"Ainda não testado"+
-	"Testando…"+
-	"Não foi possível conectar"+
-	"Nenhum serviço de IA"+
-	"A chave fica nas chaves seguras deste dispositivo. As solicitações vão direto do seu dispositivo para o serviço que você configurou, sem passar por nenhum outro servidor."+
-	"As solicitações vão direto do seu dispositivo para o seu próprio servidor, sem passar por nenhum outro servidor e sem custo."+
-	"Esta versão web não guarda a chave depois que a página é fechada; digite-a de novo após recarregar. As solicitações vão direto do seu navegador para o serviço que você configurou."+
-	"Na versão web, as imagens e roupas duram enquanto esta página estiver aberta. Exporte as que quiser guardar."+
-	"Este dispositivo não tem um armazenamento seguro para a chave."+
-	"Sobre"+
-	"Fontes"+
-	"Configurações"+
-	"Geral"+
-	"Idioma"+
-	"Sistema"+
-	"Português (Brasil)"+
-	"Código-fonte"+
-	"Licença"+
-	"Poses"+
-	"Roupas"+
-	"Rostos"+
-	"Cenários"+
-	"Cada imagem das galerias só é baixada quando você a usa; o app não as inclui nem as redistribui."+
-	"Digite a chave de API primeiro."+
-	"O serviço recusou a chave. Verifique se ela está correta e se pode usar este modelo."+
-	"O endereço ou o modelo não foi encontrado. Verifique-os nas configurações de IA."+
-	"Solicitações demais, ou a conta está sem créditos. Tente mais tarde ou verifique o saldo."+
-	"A verificação de segurança do serviço bloqueou esta imagem. Tente outra roupa, outra pose ou outro serviço."+
-	"O serviço recusou a solicitação."+
-	"O serviço teve um problema. Tente mais tarde."+
-	"O serviço demorou demais para responder. Tente de novo."+
-	"Não foi possível acessar o serviço. Verifique a rede e o endereço."+
-	"O serviço respondeu sem uma imagem. Tente de novo ou mude o look.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		38,
-		8,
-		12,
-		10,
-		2,
-		8,
-		9,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		5,
-		5,
-		4,
-		8,
-		14,
-		12,
-		18,
-		16,
-		17,
-		13,
-		19,
-		6,
-		10,
-		6,
-		6,
-		15,
-		14,
-		13,
-		5,
-		36,
-		26,
-		37,
-		50,
-		7,
-		8,
-		14,
-		12,
-		11,
-		7,
-		22,
-		7,
-		8,
-		5,
-		17,
-		6,
-		13,
-		6,
-		7,
-		8,
-		5,
-		6,
-		20,
-		5,
-		9,
-		6,
-		6,
-		7,
-		8,
-		6,
-		8,
-		5,
-		10,
-		8,
-		4,
-		3,
-		37,
-		14,
-		6,
-		8,
-		3,
-		12,
-		5,
-		5,
-		19,
-		37,
-		23,
-		21,
-		9,
-		13,
-		17,
-		16,
-		8,
-		6,
-		21,
-		56,
-		30,
-		53,
-		24,
-		11,
-		10,
-		7,
-		13,
-		20,
-		13,
-		3,
-		8,
-		9,
-		9,
-		7,
-		20,
-		37,
-		26,
-		61,
-		21,
-		22,
-		14,
-		60,
-		25,
-		14,
-		7,
-		24,
-		56,
-		29,
-		22,
-		14,
-		33,
-		75,
-		8,
-		38,
-		14,
-		26,
-		22,
-		9,
-		7,
-		8,
-		8,
-		18,
-		7,
-		26,
-		24,
-		18,
-		27,
-		6,
-		6,
-		9,
-		12,
-		23,
-		7,
-		7,
-		6,
-		21,
-		14,
-		24,
-		25,
-		7,
-		15,
-		14,
-		38,
-		18,
-		11,
-		27,
-		21,
-		175,
-		128,
-		189,
-		110,
-		63,
-		5,
-		6,
-		15,
-		5,
-		6,
-		7,
-		19,
-		13,
-		8,
-		5,
-		6,
-		6,
-		9,
-		100,
-		31,
-		86,
-		84,
-		93,
-		112,
-		35,
-		46,
-		56,
-		70,
-		66,
-	})
+OPEN SOURCE
+Open source · gratuit · sans compte
+Studio
+Garde-robe
+Créations
+Moi
+Sections
+Ce look
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Visage
+Tenue
+Pose
+Décor
+Non choisi
+Sans décor
+Retirer le décor
+Choisir un visage
+Choisir une tenue
+Définir la pose
+Choisir un décor
+Étapes
+Terminé
+Retour
+Fermer
+Suivant : tenue
+Suivant : pose
+Surprenez-moi
+Générer
+Générer · configurer un service d’IA
+Choisissez d’abord une pose.
+Configurez d’abord un service d’IA.
+Gratuit et open source ; à configurer une seule fois
+Génération en cours
+Annuler
+Échec de la génération
+Changer de visage
+Changer de pose
+Zoom avant
+Redimensionner la colonne
+Zoom arrière
+Galeries
+Tout
+Tous les angles
+Face
+Trois-quarts
+Profil
+Plongée
+Contre-plongée
+Courts
+Mi-longs
+Aux épaules
+Longs
+Printemps
+Été
+Automne
+Hiver
+Intérieur
+Ville
+Nature
+Soirée
+Maillots de bain
+Lingerie
+Sexy
+18+
+Impossible de charger la galerie
+Réessayer
+Style
+Studio
+Rue
+Fond blanc
+Argentique
+Anime
+Instructions supplémentaires
+Autre chose, comme l’éclairage ou l’arrière-plan
+Ajouter aux favoris
+Retirer des favoris
+Favoris
+Mes vêtements
+Galerie de tenues
+Ajouter des vêtements
+Porté
+Porter
+Aucun favori
+Touchez ♡ sur une tenue de la galerie pour la retrouver ici.
+Aucun vêtement ajouté
+Ajoutez une photo de vêtements posés à plat ou sur un cintre.
+Même visage, autre tenue
+Visage utilisé
+Pose utilisée
+Encore
+Générer à nouveau
+Enregistrer dans Créations
+Dans Créations
+Voir
+Exporter
+Exporté
+Supprimé
+Supprimer
+Supprimer cette image ?
+Elle sera supprimée de cet appareil.
+Avez-vous 18 ans ou plus ?
+Ce contenu est réservé aux adultes de 18 ans et plus.
+J’ai 18 ans ou plus
+J’ai moins de 18 ans
+Catégories 18+
+Afficher les catégories 18+ des galeries sans demander votre âge
+Impossible d’enregistrer
+Retour au look
+Afficher
+Votre lookbook est vide
+Générez un look et enregistrez-le dans Créations pour le retrouver ici.
+Aucune image favorite
+Créer votre premier look
+Service d’IA
+Réglages du service d’IA
+Configurez un service d’IA et testez la connexion pour commencer à créer des looks.
+Fournisseur
+Personnalisé (compatible OpenAI)
+Volcengine Ark
+Alibaba Cloud Model Studio
+Obtenir une clé API
+Avancé
+Portrait
+Carré
+Paysage
+Rétablir les valeurs par défaut
+Version
+Version de développement
+Rechercher des mises à jour
+Réglages…
+Rechercher des mises à jour…
+Édition
+Fenêtre
+Adresse
+Clé API
+Clé API (facultative)
+Afficher
+Masquer
+Modèle
+Nom du déploiement
+Rechercher des modèles
+Aucun modèle ne correspond
+Relister les modèles
+Format
+Tester la connexion
+Tester à nouveau
+Connecté ; vous pouvez commencer à créer des looks.
+Pas encore testé
+Test en cours…
+Connexion impossible
+Aucun service d’IA
+La clé reste dans le trousseau de cet appareil. Les requêtes vont directement de votre appareil au service configuré, sans passer par un autre serveur.
+Les requêtes vont directement de votre appareil à votre propre serveur, sans passer par un autre serveur et sans frais.
+La version web ne conserve pas la clé après la fermeture de la page ; saisissez-la à nouveau après un rechargement. Les requêtes vont directement de votre navigateur au service configuré.
+Dans la version web, les images et les vêtements ne sont conservés que tant que cette page reste ouverte. Exportez ceux que vous voulez garder.
+Cet appareil n’a pas de stockage sécurisé pour la clé.
+À propos
+Sources
+Réglages
+Général
+Langue
+Système
+Français
+Code source
+Licence
+Poses
+Tenues
+Visages
+Décors
+Chaque image des galeries n’est récupérée que lorsque vous l’utilisez ; l’app ne les intègre ni ne les redistribue.
+Saisissez d’abord la clé API.
+Le service a refusé la clé. Vérifiez qu’elle est correcte et qu’elle autorise ce modèle.
+Adresse ou modèle introuvable. Vérifiez-les dans les réglages d’IA.
+Trop de requêtes, ou crédit du compte épuisé. Réessayez plus tard ou vérifiez le solde.
+Le contrôle de sécurité du service a bloqué cette image. Essayez une autre tenue ou pose, ou un autre service.
+Le service a refusé la requête.
+Le service a rencontré un problème. Réessayez plus tard.
+Le service a mis trop de temps à répondre. Réessayez.
+Impossible de joindre le service. Vérifiez le réseau et l’adresse.
+Le service a répondu sans image. Réessayez ou modifiez le look.
+`)
 
-// textsRu are the messages without arguments in ru.
-var textsRu = i18n.NewTexts(""+
-	"Mirra"+
-	"Mirra"+
-	""+
-	"OPEN SOURCE"+
-	"Открытый код · бесплатно · без аккаунта"+
-	"Студия"+
-	"Гардероб"+
-	"Работы"+
-	"Профиль"+
-	"Разделы"+
-	"Этот образ"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"Лицо"+
-	"Наряд"+
-	"Поза"+
-	"Фон"+
-	"Не выбрано"+
-	"Без фона"+
-	"Убрать фон"+
-	"Выберите лицо"+
-	"Выберите наряд"+
-	"Выберите позу"+
-	"Выберите фон"+
-	"Шаги"+
-	"Готово"+
-	"Назад"+
-	"Закрыть"+
-	"Далее: наряд"+
-	"Далее: поза"+
-	"Случайный образ"+
-	"Создать"+
-	"Создать · настройте ИИ-сервис"+
-	"Сначала выберите позу."+
-	"Сначала настройте ИИ-сервис."+
-	"Бесплатно и с открытым кодом — достаточно настроить один раз"+
-	"Создание"+
-	"Отмена"+
-	"Не удалось создать"+
-	"Сменить лицо"+
-	"Сменить позу"+
-	"Увеличить"+
-	"Изменить ширину колонки"+
-	"Уменьшить"+
-	"Галереи"+
-	"Все"+
-	"Все ракурсы"+
-	"Спереди"+
-	"Вполоборота"+
-	"Сбоку"+
-	"Сверху"+
-	"Снизу"+
-	"Короткие"+
-	"Средние"+
-	"До плеч"+
-	"Длинные"+
-	"Весна"+
-	"Лето"+
-	"Осень"+
-	"Зима"+
-	"Интерьер"+
-	"Город"+
-	"Природа"+
-	"Вечеринка"+
-	"Купальники"+
-	"Бельё"+
-	"Секси"+
-	"18+"+
-	"Не удалось загрузить галерею"+
-	"Повторить"+
-	"Стиль"+
-	"Студия"+
-	"Улица"+
-	"Белый фон"+
-	"Плёнка"+
-	"Аниме"+
-	"Дополнительные указания"+
-	"Что-то ещё, например свет или фон"+
-	"В избранное"+
-	"Убрать из избранного"+
-	"Избранное"+
-	"Моя одежда"+
-	"Галерея нарядов"+
-	"Добавить одежду"+
-	"Надето"+
-	"Надеть"+
-	"Пока нет избранного"+
-	"Нажмите ♡ на наряде в галерее, чтобы сохранить его здесь."+
-	"Одежда ещё не добавлена"+
-	"Добавьте фото одежды, разложенной на ровной поверхности или на вешалке."+
-	"То же лицо, другой наряд"+
-	"Использованное лицо"+
-	"Использованная поза"+
-	"Ещё раз"+
-	"Создать ещё раз"+
-	"Сохранить в работы"+
-	"В работах"+
-	"Открыть"+
-	"Экспорт"+
-	"Экспортировано"+
-	"Удалено"+
-	"Удалить"+
-	"Удалить это изображение?"+
-	"Оно будет удалено с этого устройства."+
-	"Вам уже есть 18?"+
-	"Здесь контент для взрослых — только для тех, кому 18 и больше."+
-	"Мне есть 18"+
-	"Мне нет 18"+
-	"Категории 18+"+
-	"Показывать категории 18+ в галереях, не спрашивая возраст"+
-	"Не удалось сохранить"+
-	"Назад к образу"+
-	"Показать"+
-	"Лукбук пока пуст"+
-	"Создайте образ и сохраните его в работы — он появится здесь."+
-	"Пока нет избранных изображений"+
-	"Создать первый образ"+
-	"ИИ-сервис"+
-	"Настройки ИИ-сервиса"+
-	"Настройте ИИ-сервис и проверьте подключение — и можно создавать образы."+
-	"Провайдер"+
-	"Другой (совместимый с OpenAI)"+
-	"Volcengine Ark"+
-	"Alibaba Cloud Model Studio"+
-	"Получить API-ключ"+
-	"Дополнительно"+
-	"Вертикальный"+
-	"Квадратный"+
-	"Горизонтальный"+
-	"Сбросить настройки"+
-	"Версия"+
-	"Сборка для разработки"+
-	"Проверить обновления"+
-	"Настройки…"+
-	"Проверить обновления…"+
-	"Правка"+
-	"Окно"+
-	"Адрес"+
-	"API-ключ"+
-	"API-ключ (необязательно)"+
-	"Показать"+
-	"Скрыть"+
-	"Модель"+
-	"Имя развёртывания"+
-	"Поиск моделей"+
-	"Нет подходящих моделей"+
-	"Обновить список моделей"+
-	"Размер"+
-	"Проверить подключение"+
-	"Проверить снова"+
-	"Подключено — можно создавать образы."+
-	"Ещё не проверено"+
-	"Проверка…"+
-	"Не удалось подключиться"+
-	"ИИ-сервис не настроен"+
-	"Ключ хранится в связке ключей этого устройства. Запросы идут напрямую с вашего устройства в настроенный сервис, без других серверов."+
-	"Запросы идут напрямую с вашего устройства на ваш собственный сервер, без других серверов и бесплатно."+
-	"Веб-версия не хранит ключ после закрытия страницы; после перезагрузки введите его снова. Запросы идут напрямую из вашего браузера в настроенный сервис."+
-	"В веб-версии изображения и одежда хранятся, пока открыта эта страница. Экспортируйте то, что хотите сохранить."+
-	"На этом устройстве нет защищённого хранилища для ключа."+
-	"О приложении"+
-	"Источники"+
-	"Настройки"+
-	"Общие"+
-	"Язык"+
-	"Как в системе"+
-	"Русский"+
-	"Исходный код"+
-	"Лицензия"+
-	"Позы"+
-	"Наряды"+
-	"Лица"+
-	"Фоны"+
-	"Каждое изображение из галереи загружается, только когда вы его используете; приложение не содержит и не распространяет их."+
-	"Сначала введите API-ключ."+
-	"Сервис отклонил ключ. Проверьте, что он верный и даёт доступ к этой модели."+
-	"Адрес или модель не найдены. Проверьте их в настройках ИИ."+
-	"Слишком много запросов или на счёте закончились средства. Повторите позже или проверьте баланс."+
-	"Проверка безопасности сервиса остановила это изображение. Попробуйте другой наряд, позу или сервис."+
-	"Сервис отклонил запрос."+
-	"Ошибка на стороне сервиса. Повторите позже."+
-	"Сервис слишком долго не отвечал. Повторите попытку."+
-	"Не удалось связаться с сервисом. Проверьте сеть и адрес."+
-	"Сервис ответил без изображения. Повторите попытку или измените образ.",
-	[]uint16{
-		5,
-		5,
-		0,
-		11,
-		72,
-		12,
-		16,
-		12,
-		14,
-		14,
-		19,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		8,
-		10,
-		8,
-		6,
-		19,
-		15,
-		19,
-		25,
-		27,
-		25,
-		23,
-		8,
-		12,
-		10,
-		14,
-		22,
-		20,
-		29,
-		14,
-		54,
-		41,
-		52,
-		112,
-		16,
-		12,
-		34,
-		23,
-		23,
-		18,
-		44,
-		18,
-		14,
-		6,
-		21,
-		14,
-		22,
-		10,
-		12,
-		10,
-		16,
-		14,
-		13,
-		14,
-		10,
-		8,
-		10,
-		8,
-		16,
-		10,
-		14,
-		18,
-		20,
-		10,
-		10,
-		3,
-		53,
-		18,
-		10,
-		12,
-		10,
-		17,
-		12,
-		10,
-		45,
-		59,
-		21,
-		38,
-		18,
-		19,
-		29,
-		29,
-		12,
-		12,
-		36,
-		104,
-		43,
-		131,
-		43,
-		37,
-		37,
-		13,
-		28,
-		34,
-		17,
-		14,
-		14,
-		28,
-		14,
-		14,
-		45,
-		68,
-		26,
-		110,
-		18,
-		16,
-		22,
-		103,
-		38,
-		26,
-		16,
-		30,
-		110,
-		57,
-		38,
-		17,
-		38,
-		132,
-		18,
-		47,
-		14,
-		26,
-		29,
-		26,
-		24,
-		20,
-		28,
-		35,
-		12,
-		40,
-		39,
-		21,
-		42,
-		12,
-		8,
-		10,
-		12,
-		41,
-		16,
-		12,
-		12,
-		33,
-		25,
-		42,
-		44,
-		12,
-		41,
-		29,
-		68,
-		30,
-		19,
-		44,
-		39,
-		243,
-		186,
-		278,
-		201,
-		102,
-		23,
-		18,
-		18,
-		10,
-		8,
-		24,
-		14,
-		23,
-		16,
-		8,
-		12,
-		8,
-		8,
-		225,
-		43,
-		135,
-		105,
-		176,
-		184,
-		43,
-		79,
-		94,
-		102,
-		128,
-	})
+// textsIt are the messages without arguments in it, one a line.
+var textsIt = i18n.NewTextLines(`
+Mirra
+Mirra
 
-// textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts(""+
-	"镜衣"+
-	"Mirra"+
-	"镜衣"+
-	"OPEN SOURCE"+
-	"开源版 · 免费使用 · 无需账号"+
-	"工作室"+
-	"衣橱"+
-	"作品"+
-	"我的"+
-	"分区"+
-	"本次造型"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"人脸"+
-	"服装"+
-	"姿势"+
-	"背景"+
-	"未选择"+
-	"无背景"+
-	"去掉背景"+
-	"选择人脸"+
-	"挑选服装"+
-	"设定姿势"+
-	"选择背景"+
-	"步骤"+
-	"完成"+
-	"返回"+
-	"关闭"+
-	"下一步 · 选服装"+
-	"下一步 · 选姿势"+
-	"随机一套"+
-	"生成造型"+
-	"生成造型 · 先配置 AI 服务"+
-	"先选一个姿势。"+
-	"先配置 AI 服务。"+
-	"开源版免费使用，配置一次即可"+
-	"正在生成"+
-	"取消"+
-	"生成失败"+
-	"换人脸"+
-	"换姿势"+
-	"放大"+
-	"调整栏宽"+
-	"缩小"+
-	"素材库"+
-	"全部"+
-	"全部角度"+
-	"正面"+
-	"斜侧"+
-	"侧面"+
-	"俯视"+
-	"仰视"+
-	"短发"+
-	"中发"+
-	"中长发"+
-	"长发"+
-	"春"+
-	"夏"+
-	"秋"+
-	"冬"+
-	"室内"+
-	"城市"+
-	"自然"+
-	"派对"+
-	"泳装"+
-	"内衣"+
-	"性感"+
-	"18+"+
-	"图库加载失败"+
-	"重试"+
-	"风格"+
-	"影棚"+
-	"街拍"+
-	"白底"+
-	"胶片"+
-	"动漫"+
-	"补充要求"+
-	"补充要求，例如光线、背景"+
-	"收藏"+
-	"取消收藏"+
-	"收藏"+
-	"我的上传"+
-	"服装库"+
-	"上传衣服"+
-	"正在穿"+
-	"穿上生成"+
-	"还没有收藏"+
-	"去「服装库」点 ♡ 收藏喜欢的搭配"+
-	"还没上传过衣服"+
-	"点「上传衣服」，拍一张平铺或挂拍的照片即可"+
-	"同一张脸，一键换搭配"+
-	"使用的人脸"+
-	"使用的姿势"+
-	"再生成"+
-	"再生成一次"+
-	"保存到作品"+
-	"已在作品中"+
-	"去查看"+
-	"导出"+
-	"已导出"+
-	"作品已删除"+
-	"删除"+
-	"删除这张图片？"+
-	"会从本机移除。"+
-	"你已年满 18 岁吗？"+
-	"这里是成人内容，仅限 18 岁及以上的用户浏览。"+
-	"已满 18 岁"+
-	"未满 18 岁"+
-	"18+ 分类"+
-	"打开图库的 18+ 分类时不再询问年龄"+
-	"保存失败"+
-	"返回编辑"+
-	"作品筛选"+
-	"造型册还是空的"+
-	"生成后点「保存到作品」，就会收进这本造型册"+
-	"还没有收藏的作品"+
-	"去生成第一套"+
-	"AI 服务"+
-	"AI 服务设置"+
-	"开源版无需账号——配置一次 AI 服务并测试连接，就可以开始生成造型。"+
-	"服务商"+
-	"自定义（OpenAI 兼容）"+
-	"火山方舟"+
-	"阿里云百炼"+
-	"获取 API Key"+
-	"高级设置"+
-	"竖版"+
-	"方形"+
-	"横版"+
-	"恢复默认"+
-	"版本"+
-	"开发版"+
-	"检查更新"+
-	"设置…"+
-	"检查更新…"+
-	"编辑"+
-	"窗口"+
-	"接口地址"+
-	"API Key"+
-	"API Key（可留空）"+
-	"显示"+
-	"隐藏"+
-	"模型"+
-	"部署名称"+
-	"搜索模型"+
-	"没有匹配的模型"+
-	"重新获取模型列表"+
-	"尺寸"+
-	"测试连接"+
-	"重新测试"+
-	"连接成功，可以开始生成了"+
-	"尚未测试"+
-	"正在测试…"+
-	"连接失败"+
-	"未配置 AI 服务"+
-	"Key 只保存在本机系统钥匙串，不经过任何第三方服务器；请求从你的设备直接发往你配置的服务。"+
-	"请求从你的设备直接发往你自己部署的服务，不经过任何第三方服务器，也不产生费用。"+
-	"网页版不会保存 Key，刷新页面后需要重新填写；请求从你的浏览器直接发往你配置的服务。"+
-	"网页版的作品和衣服照片只保存在当前页面，关闭前请导出想保留的。"+
-	"这台设备没有可以保存 Key 的安全存储。"+
-	"关于"+
-	"素材来源"+
-	"设置"+
-	"通用"+
-	"语言"+
-	"跟随系统"+
-	"简体中文"+
-	"源代码"+
-	"开源许可"+
-	"姿势素材"+
-	"服装素材"+
-	"人脸素材"+
-	"背景素材"+
-	"每张图库图片只在你使用时单独获取，App 不内置、也不转发这些图片。"+
-	"请先填写 API Key。"+
-	"服务拒绝了这个 Key，请检查它是否正确、能否使用这个模型。"+
-	"找不到这个地址或模型，请在 AI 设置里检查。"+
-	"请求过多，或账户额度已用完。请稍后再试，或检查余额。"+
-	"服务商的安全审核拦下了这张图。可以换一套服装或姿势，或换一家服务商再试。"+
-	"服务拒绝了这个请求。"+
-	"服务出了问题，请稍后再试。"+
-	"服务响应超时，请重试。"+
-	"连不上服务，请检查网络和地址。"+
-	"服务返回了结果，但没有图片。请重试，或换一套搭配。",
-	[]uint16{
-		6,
-		5,
-		6,
-		11,
-		41,
-		9,
-		6,
-		6,
-		6,
-		6,
-		12,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		6,
-		6,
-		6,
-		6,
-		9,
-		9,
-		12,
-		12,
-		12,
-		12,
-		12,
-		6,
-		6,
-		6,
-		6,
-		22,
-		22,
-		12,
-		12,
-		35,
-		21,
-		22,
-		42,
-		12,
-		6,
-		12,
-		9,
-		9,
-		6,
-		12,
-		6,
-		9,
-		6,
-		12,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		9,
-		6,
-		3,
-		3,
-		3,
-		3,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		3,
-		18,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		12,
-		36,
-		6,
-		12,
-		6,
-		12,
-		9,
-		12,
-		9,
-		12,
-		15,
-		47,
-		21,
-		63,
-		30,
-		15,
-		15,
-		9,
-		15,
-		15,
-		15,
-		9,
-		6,
-		9,
-		15,
-		6,
-		21,
-		21,
-		25,
-		64,
-		13,
-		13,
-		10,
-		47,
-		12,
-		12,
-		12,
-		21,
-		63,
-		24,
-		18,
-		9,
-		15,
-		97,
-		9,
-		28,
-		12,
-		15,
-		14,
-		12,
-		6,
-		6,
-		6,
-		12,
-		6,
-		9,
-		12,
-		9,
-		15,
-		6,
-		6,
-		12,
-		7,
-		22,
-		6,
-		6,
-		6,
-		12,
-		12,
-		21,
-		24,
-		6,
-		12,
-		12,
-		36,
-		12,
-		15,
-		12,
-		19,
-		130,
-		117,
-		121,
-		93,
-		53,
-		6,
-		12,
-		6,
-		6,
-		6,
-		12,
-		12,
-		9,
-		12,
-		12,
-		12,
-		12,
-		12,
-		94,
-		23,
-		82,
-		61,
-		78,
-		108,
-		30,
-		39,
-		33,
-		45,
-		75,
-	})
+OPEN SOURCE
+Open source · gratis · senza account
+Studio
+Guardaroba
+Creazioni
+Profilo
+Sezioni
+Questo look
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Viso
+Outfit
+Posa
+Sfondo
+Non scelto
+Nessuno sfondo
+Rimuovi lo sfondo
+Scegli un viso
+Scegli un outfit
+Imposta la posa
+Scegli uno sfondo
+Passaggi
+Fatto
+Indietro
+Chiudi
+Avanti: outfit
+Avanti: posa
+Sorprendimi
+Genera
+Genera · configura un servizio IA
+Scegli prima una posa.
+Configura prima un servizio IA.
+Gratis e open source; basta configurarlo una volta
+Generazione in corso
+Annulla
+Generazione non riuscita
+Cambia viso
+Cambia posa
+Ingrandisci
+Ridimensiona la colonna
+Riduci
+Gallerie
+Tutti
+Tutte le angolazioni
+Frontale
+Tre quarti
+Di profilo
+Dall’alto
+Dal basso
+Corti
+Medi
+Alle spalle
+Lunghi
+Primavera
+Estate
+Autunno
+Inverno
+Interni
+Città
+Natura
+Festa
+Costumi da bagno
+Lingerie
+Sexy
+18+
+Impossibile caricare la galleria
+Riprova
+Stile
+Studio
+Strada
+Sfondo bianco
+Pellicola
+Anime
+Istruzioni aggiuntive
+Altro, come luce o sfondo
+Aggiungi ai preferiti
+Rimuovi dai preferiti
+Preferiti
+I miei vestiti
+Galleria outfit
+Aggiungi vestiti
+Indossato
+Indossalo
+Ancora nessun preferito
+Tocca ♡ su un outfit della galleria per tenerlo qui.
+Ancora nessun vestito aggiunto
+Aggiungi una foto di vestiti stesi in piano o su una gruccia.
+Stesso viso, altro outfit
+Viso usato
+Posa usata
+Ancora
+Genera di nuovo
+Salva nelle creazioni
+Nelle creazioni
+Vedi
+Esporta
+Esportato
+Eliminato
+Elimina
+Eliminare questa immagine?
+Verrà rimossa da questo dispositivo.
+Hai almeno 18 anni?
+Qui ci sono contenuti per adulti, riservati a chi ha almeno 18 anni.
+Ho almeno 18 anni
+Ho meno di 18 anni
+Categorie 18+
+Mostra le categorie 18+ delle gallerie senza chiedere l’età
+Impossibile salvare
+Torna al look
+Mostra
+Il tuo lookbook è vuoto
+Genera un look e salvalo nelle creazioni per tenerlo qui.
+Ancora nessuna immagine preferita
+Crea il tuo primo look
+Servizio IA
+Impostazioni del servizio IA
+Configura un servizio IA e prova la connessione, poi puoi iniziare a creare look.
+Fornitore
+Personalizzato (compatibile con OpenAI)
+Volcengine Ark
+Alibaba Cloud Model Studio
+Ottieni una chiave API
+Avanzate
+Verticale
+Quadrato
+Orizzontale
+Ripristina predefiniti
+Versione
+Build di sviluppo
+Controlla aggiornamenti
+Impostazioni…
+Controlla aggiornamenti…
+Modifica
+Finestra
+Indirizzo
+Chiave API
+Chiave API (facoltativa)
+Mostra
+Nascondi
+Modello
+Nome del deployment
+Cerca modelli
+Nessun modello corrisponde
+Ricarica l’elenco dei modelli
+Dimensioni
+Prova connessione
+Riprova
+Connesso; puoi iniziare a creare look.
+Non ancora testato
+Test in corso…
+Connessione non riuscita
+Nessun servizio IA
+La chiave resta nel portachiavi di questo dispositivo. Le richieste vanno direttamente dal tuo dispositivo al servizio che hai configurato, senza passare da altri server.
+Le richieste vanno direttamente dal tuo dispositivo al tuo server, senza passare da altri server e senza costi.
+La versione web non conserva la chiave dopo la chiusura della pagina; inseriscila di nuovo dopo un ricaricamento. Le richieste vanno direttamente dal tuo browser al servizio che hai configurato.
+Nella versione web, immagini e vestiti durano quanto questa pagina. Esporta quelli che vuoi tenere.
+Questo dispositivo non ha un archivio sicuro per la chiave.
+Informazioni
+Fonti
+Impostazioni
+Generali
+Lingua
+Sistema
+Italiano
+Codice sorgente
+Licenza
+Pose
+Outfit
+Visi
+Sfondi
+Ogni immagine delle gallerie viene scaricata solo quando la usi; l’app non le include né le ridistribuisce.
+Inserisci prima la chiave API.
+Il servizio ha rifiutato la chiave. Verifica che sia corretta e che possa usare questo modello.
+Indirizzo o modello non trovato. Controllali nelle impostazioni IA.
+Troppe richieste, oppure il credito dell’account è esaurito. Riprova più tardi o controlla il saldo.
+Il controllo di sicurezza del servizio ha bloccato questa immagine. Prova un altro outfit o un’altra posa, oppure un altro servizio.
+Il servizio ha rifiutato la richiesta.
+Il servizio ha avuto un problema. Riprova più tardi.
+Il servizio ha impiegato troppo a rispondere. Riprova.
+Impossibile raggiungere il servizio. Controlla la rete e l’indirizzo.
+Il servizio ha risposto senza un’immagine. Riprova o cambia il look.
+`)
 
-// textsZhHant are the messages without arguments in zh-Hant.
-var textsZhHant = i18n.NewTexts(""+
-	"鏡衣"+
-	"Mirra"+
-	"鏡衣"+
-	"OPEN SOURCE"+
-	"開源版 · 免費使用 · 無需帳號"+
-	"工作室"+
-	"衣櫥"+
-	"作品"+
-	"我的"+
-	"分區"+
-	"本次造型"+
-	"TODAY'S LOOK"+
-	"LIVE PREVIEW"+
-	"THIS LOOK"+
-	"WARDROBE"+
-	"LOOKBOOK"+
-	"SETTINGS"+
-	"01 FACE"+
-	"02 OUTFIT"+
-	"03 POSE"+
-	"04 SCENE"+
-	"臉孔"+
-	"服裝"+
-	"姿勢"+
-	"背景"+
-	"未選擇"+
-	"無背景"+
-	"移除背景"+
-	"選擇臉孔"+
-	"挑選服裝"+
-	"設定姿勢"+
-	"選擇背景"+
-	"步驟"+
-	"完成"+
-	"返回"+
-	"關閉"+
-	"下一步 · 選服裝"+
-	"下一步 · 選姿勢"+
-	"隨機一套"+
-	"生成造型"+
-	"生成造型 · 先設定 AI 服務"+
-	"請先選一個姿勢。"+
-	"請先設定 AI 服務。"+
-	"開源版免費使用，設定一次即可"+
-	"正在生成"+
-	"取消"+
-	"生成失敗"+
-	"換臉孔"+
-	"換姿勢"+
-	"放大"+
-	"調整欄寬"+
-	"縮小"+
-	"素材庫"+
-	"全部"+
-	"全部角度"+
-	"正面"+
-	"斜側"+
-	"側面"+
-	"俯視"+
-	"仰視"+
-	"短髮"+
-	"中髮"+
-	"中長髮"+
-	"長髮"+
-	"春"+
-	"夏"+
-	"秋"+
-	"冬"+
-	"室內"+
-	"城市"+
-	"自然"+
-	"派對"+
-	"泳裝"+
-	"內衣"+
-	"性感"+
-	"18+"+
-	"圖庫載入失敗"+
-	"重試"+
-	"風格"+
-	"攝影棚"+
-	"街拍"+
-	"白底"+
-	"底片"+
-	"動漫"+
-	"補充要求"+
-	"補充要求，例如光線、背景"+
-	"收藏"+
-	"取消收藏"+
-	"收藏"+
-	"我的上傳"+
-	"服裝庫"+
-	"上傳衣服"+
-	"正在穿"+
-	"穿上生成"+
-	"還沒有收藏"+
-	"到「服裝庫」點 ♡ 收藏喜歡的搭配"+
-	"還沒上傳過衣服"+
-	"點「上傳衣服」，拍一張平放或掛著的衣服照片即可"+
-	"同一張臉，一鍵換搭配"+
-	"使用的臉孔"+
-	"使用的姿勢"+
-	"再生成"+
-	"再生成一次"+
-	"儲存到作品"+
-	"已在作品中"+
-	"去查看"+
-	"匯出"+
-	"已匯出"+
-	"作品已刪除"+
-	"刪除"+
-	"刪除這張圖片？"+
-	"會從這台裝置上移除。"+
-	"你已年滿 18 歲嗎？"+
-	"這裡是成人內容，僅限 18 歲以上的使用者瀏覽。"+
-	"已滿 18 歲"+
-	"未滿 18 歲"+
-	"18+ 分類"+
-	"開啟圖庫的 18+ 分類時不再詢問年齡"+
-	"儲存失敗"+
-	"返回編輯"+
-	"作品篩選"+
-	"造型冊還是空的"+
-	"生成後點「儲存到作品」，就會收進這本造型冊"+
-	"還沒有收藏的作品"+
-	"去生成第一套"+
-	"AI 服務"+
-	"AI 服務設定"+
-	"開源版無需帳號——設定一次 AI 服務並測試連線，就可以開始生成造型。"+
-	"服務商"+
-	"自訂（OpenAI 相容）"+
-	"火山方舟"+
-	"阿里雲百煉"+
-	"取得 API Key"+
-	"進階設定"+
-	"直式"+
-	"方形"+
-	"橫式"+
-	"恢復預設值"+
-	"版本"+
-	"開發版"+
-	"檢查更新"+
-	"設定…"+
-	"檢查更新…"+
-	"編輯"+
-	"視窗"+
-	"API 位址"+
-	"API Key"+
-	"API Key（可留空）"+
-	"顯示"+
-	"隱藏"+
-	"模型"+
-	"部署名稱"+
-	"搜尋模型"+
-	"沒有符合的模型"+
-	"重新取得模型清單"+
-	"尺寸"+
-	"測試連線"+
-	"重新測試"+
-	"連線成功，可以開始生成了"+
-	"尚未測試"+
-	"正在測試…"+
-	"連線失敗"+
-	"未設定 AI 服務"+
-	"Key 只儲存在本機的系統鑰匙圈，不經過任何第三方伺服器；請求從你的裝置直接傳送到你設定的服務。"+
-	"請求從你的裝置直接傳送到你自己架設的伺服器，不經過任何第三方伺服器，也不產生費用。"+
-	"網頁版不會保存 Key，重新整理頁面後需要重新輸入；請求從你的瀏覽器直接傳送到你設定的服務。"+
-	"網頁版的作品和衣服照片只保存在目前的頁面，關閉前請匯出想保留的。"+
-	"這台裝置沒有可以保存 Key 的安全儲存空間。"+
-	"關於"+
-	"素材來源"+
-	"設定"+
-	"一般"+
-	"語言"+
-	"跟隨系統"+
-	"繁體中文"+
-	"原始碼"+
-	"開源授權"+
-	"姿勢素材"+
-	"服裝素材"+
-	"臉孔素材"+
-	"背景素材"+
-	"每張圖庫圖片只在你使用時個別取得，App 不內建、也不轉發這些圖片。"+
-	"請先輸入 API Key。"+
-	"服務拒絕了這個 Key，請檢查它是否正確、能否使用這個模型。"+
-	"找不到這個位址或模型，請到 AI 設定中檢查。"+
-	"請求次數過多，或帳戶額度已用完。請稍後再試，或檢查餘額。"+
-	"服務商的安全審查擋下了這張圖。可以換一套服裝或姿勢，或換一家服務商再試。"+
-	"服務拒絕了這個請求。"+
-	"服務發生問題，請稍後再試。"+
-	"服務回應逾時，請重試。"+
-	"無法連上服務，請檢查網路和位址。"+
-	"服務回傳了結果，但沒有圖片。請重試，或換一套搭配。",
-	[]uint16{
-		6,
-		5,
-		6,
-		11,
-		41,
-		9,
-		6,
-		6,
-		6,
-		6,
-		12,
-		12,
-		12,
-		9,
-		8,
-		8,
-		8,
-		7,
-		9,
-		7,
-		8,
-		6,
-		6,
-		6,
-		6,
-		9,
-		9,
-		12,
-		12,
-		12,
-		12,
-		12,
-		6,
-		6,
-		6,
-		6,
-		22,
-		22,
-		12,
-		12,
-		35,
-		24,
-		25,
-		42,
-		12,
-		6,
-		12,
-		9,
-		9,
-		6,
-		12,
-		6,
-		9,
-		6,
-		12,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		9,
-		6,
-		3,
-		3,
-		3,
-		3,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		3,
-		18,
-		6,
-		6,
-		9,
-		6,
-		6,
-		6,
-		6,
-		12,
-		36,
-		6,
-		12,
-		6,
-		12,
-		9,
-		12,
-		9,
-		12,
-		15,
-		47,
-		21,
-		69,
-		30,
-		15,
-		15,
-		9,
-		15,
-		15,
-		15,
-		9,
-		6,
-		9,
-		15,
-		6,
-		21,
-		30,
-		25,
-		64,
-		13,
-		13,
-		10,
-		47,
-		12,
-		12,
-		12,
-		21,
-		63,
-		24,
-		18,
-		9,
-		15,
-		97,
-		9,
-		25,
-		12,
-		15,
-		14,
-		12,
-		6,
-		6,
-		6,
-		15,
-		6,
-		9,
-		12,
-		9,
-		15,
-		6,
-		6,
-		10,
-		7,
-		22,
-		6,
-		6,
-		6,
-		12,
-		12,
-		21,
-		24,
-		6,
-		12,
-		12,
-		36,
-		12,
-		15,
-		12,
-		19,
-		136,
-		123,
-		130,
-		96,
-		59,
-		6,
-		12,
-		6,
-		6,
-		6,
-		12,
-		12,
-		9,
-		12,
-		12,
-		12,
-		12,
-		12,
-		94,
-		23,
-		82,
-		61,
-		84,
-		108,
-		30,
-		39,
-		33,
-		48,
-		75,
-	})
+// textsJa are the messages without arguments in ja, one a line.
+var textsJa = i18n.NewTextLines(`
+Mirra
+Mirra
+
+OPEN SOURCE
+オープンソース · 無料 · アカウント不要
+スタジオ
+ワードローブ
+作品
+マイページ
+セクション
+今回のコーデ
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+顔
+服装
+ポーズ
+背景
+未選択
+背景なし
+背景を外す
+顔を選ぶ
+服装を選ぶ
+ポーズを決める
+背景を選ぶ
+ステップ
+完了
+戻る
+閉じる
+次へ · 服装を選ぶ
+次へ · ポーズを選ぶ
+おまかせ
+生成する
+生成する · AI サービスを設定
+先にポーズを選んでください。
+先に AI サービスを設定してください。
+オープンソースで無料、設定は一度だけ
+生成中
+キャンセル
+生成に失敗しました
+顔を変更
+ポーズを変更
+拡大
+列の幅を調整
+縮小
+ギャラリー
+すべて
+すべての角度
+正面
+斜め
+横向き
+俯瞰
+あおり
+ショート
+ミディアム
+セミロング
+ロング
+春
+夏
+秋
+冬
+屋内
+街
+自然
+パーティー
+水着
+ランジェリー
+セクシー
+18+
+ギャラリーを読み込めませんでした
+再試行
+スタイル
+スタジオ
+ストリート
+白背景
+フィルム
+アニメ
+追加の指示
+照明や背景など、そのほかの要望
+お気に入りに追加
+お気に入りから削除
+お気に入り
+マイ服
+服装ギャラリー
+服を追加
+着用中
+着て生成
+お気に入りはまだありません
+ギャラリーの服装で ♡ をタップすると、ここに保存されます。
+追加した服はまだありません
+平置きかハンガーに掛けた服の写真を追加してください。
+同じ顔で、別の服装に
+使用した顔
+使用したポーズ
+もう一度
+もう一度生成
+作品に保存
+作品に保存済み
+見る
+書き出す
+書き出しました
+削除しました
+削除
+この画像を削除しますか？
+このデバイスから削除されます。
+18 歳以上ですか？
+成人向けのコンテンツです。18 歳以上の方のみご覧いただけます。
+18 歳以上です
+18 歳未満です
+18+ カテゴリ
+ギャラリーの 18+ カテゴリを開くときに年齢を確認しない
+保存できませんでした
+コーデに戻る
+表示
+ルックブックはまだ空です
+コーデを生成して「作品に保存」すると、ここに残ります。
+お気に入りの作品はまだありません
+最初のコーデを作る
+AI サービス
+AI サービスの設定
+AI サービスを設定して接続をテストすれば、コーデの生成を始められます。
+プロバイダ
+カスタム（OpenAI 互換）
+Volcengine Ark
+Alibaba Cloud Model Studio
+API Key を取得
+詳細設定
+縦長
+正方形
+横長
+デフォルトに戻す
+バージョン
+開発版
+アップデートを確認
+設定…
+アップデートを確認…
+編集
+ウインドウ
+アドレス
+API Key
+API Key（省略可）
+表示
+隠す
+モデル
+デプロイ名
+モデルを検索
+一致するモデルがありません
+モデル一覧を再取得
+サイズ
+接続をテスト
+再テスト
+接続しました。コーデの生成を始められます。
+未テスト
+テスト中…
+接続できませんでした
+AI サービス未設定
+キーはこのデバイスのキーチェーンにのみ保存されます。リクエストは他のサーバーを経由せず、デバイスから設定したサービスへ直接送信されます。
+リクエストは他のサーバーを経由せず、デバイスからご自身のサーバーへ直接送信されます。費用はかかりません。
+Web 版はページを閉じるとキーを保持しません。再読み込み後はもう一度入力してください。リクエストはブラウザから設定したサービスへ直接送信されます。
+Web 版では、作品や服の写真はこのページを開いている間だけ保持されます。残したいものは書き出してください。
+このデバイスにはキーを保存できる安全な保管場所がありません。
+このアプリについて
+素材の出典
+設定
+一般
+言語
+システムに従う
+日本語
+ソースコード
+ライセンス
+ポーズ
+服装
+顔
+背景素材
+ギャラリーの画像は使うときにだけ個別に取得します。アプリに同梱したり再配布したりすることはありません。
+先に API Key を入力してください。
+サービスがキーを拒否しました。キーが正しいか、このモデルを使えるかを確認してください。
+アドレスまたはモデルが見つかりません。AI の設定を確認してください。
+リクエストが多すぎるか、アカウントのクレジットが不足しています。しばらくしてから再試行するか、残高を確認してください。
+サービスの安全審査によりこの画像は生成されませんでした。別の服装やポーズ、または別のサービスでお試しください。
+サービスがリクエストを拒否しました。
+サービスで問題が発生しました。しばらくしてから再試行してください。
+サービスの応答がタイムアウトしました。再試行してください。
+サービスに接続できません。ネットワークとアドレスを確認してください。
+サービスから画像が返されませんでした。再試行するか、コーデを変更してください。
+`)
+
+// textsKo are the messages without arguments in ko, one a line.
+var textsKo = i18n.NewTextLines(`
+Mirra
+Mirra
+
+OPEN SOURCE
+오픈 소스 · 무료 · 계정 불필요
+스튜디오
+옷장
+작품
+나
+섹션
+이번 룩
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+얼굴
+의상
+포즈
+배경
+선택 안 함
+배경 없음
+배경 지우기
+얼굴 선택
+의상 고르기
+포즈 설정
+배경 선택
+단계
+완료
+뒤로
+닫기
+다음: 의상
+다음: 포즈
+랜덤 코디
+생성하기
+생성하기 · AI 서비스를 먼저 설정하세요
+먼저 포즈를 선택하세요.
+먼저 AI 서비스를 설정하세요.
+무료 오픈 소스, 한 번만 설정하면 돼요
+생성 중
+취소
+생성 실패
+얼굴 바꾸기
+포즈 바꾸기
+확대
+열 너비 조절
+축소
+갤러리
+전체
+모든 각도
+정면
+3/4 측면
+측면
+하이 앵글
+로우 앵글
+단발
+중단발
+어깨 기장
+장발
+봄
+여름
+가을
+겨울
+실내
+도시
+자연
+파티
+수영복
+란제리
+섹시
+18+
+갤러리를 불러오지 못했어요
+다시 시도
+스타일
+스튜디오
+스트리트
+흰 배경
+필름
+애니
+추가 요청
+조명, 배경 등 추가 요청
+즐겨찾기에 추가
+즐겨찾기에서 삭제
+즐겨찾기
+내 옷
+의상 갤러리
+옷 추가
+착용 중
+입어 보기
+아직 즐겨찾기가 없어요
+갤러리에서 의상의 ♡를 탭하면 여기에 모여요.
+아직 추가한 옷이 없어요
+옷을 바닥에 펼치거나 옷걸이에 걸어 찍은 사진을 추가하세요.
+같은 얼굴, 다른 의상
+사용한 얼굴
+사용한 포즈
+다시
+다시 생성
+작품에 저장
+작품에 있음
+보기
+내보내기
+내보냈어요
+삭제했어요
+삭제
+이 이미지를 삭제할까요?
+이 기기에서 삭제돼요.
+만 18세 이상인가요?
+성인 콘텐츠예요. 만 18세 이상만 볼 수 있어요.
+만 18세 이상이에요
+만 18세 미만이에요
+18+ 카테고리
+갤러리의 18+ 카테고리를 열 때 나이를 묻지 않아요
+저장하지 못했어요
+룩으로 돌아가기
+보기
+룩북이 비어 있어요
+룩을 생성하고 작품에 저장하면 여기에 모여요.
+아직 즐겨찾기한 작품이 없어요
+첫 룩 만들기
+AI 서비스
+AI 서비스 설정
+AI 서비스를 설정하고 연결을 테스트하면 바로 룩을 만들 수 있어요.
+제공업체
+사용자 지정(OpenAI 호환)
+Volcengine Ark
+Alibaba Cloud Model Studio
+API Key 발급받기
+고급 설정
+세로
+정사각형
+가로
+기본값으로 재설정
+버전
+개발 빌드
+업데이트 확인
+설정…
+업데이트 확인…
+편집
+윈도우
+주소
+API Key
+API Key(선택 사항)
+보기
+숨기기
+모델
+배포 이름
+모델 검색
+일치하는 모델이 없어요
+모델 목록 다시 불러오기
+크기
+연결 테스트
+다시 테스트
+연결됐어요. 이제 룩을 만들 수 있어요.
+아직 테스트하지 않음
+테스트 중…
+연결하지 못했어요
+AI 서비스 없음
+Key는 이 기기의 키체인에만 저장돼요. 요청은 다른 서버를 거치지 않고 기기에서 설정한 서비스로 바로 전송돼요.
+요청은 다른 서버를 거치지 않고 기기에서 내가 운영하는 서버로 바로 전송되며, 비용이 들지 않아요.
+웹 버전은 페이지를 닫으면 Key를 보관하지 않아요. 새로고침한 뒤에는 다시 입력하세요. 요청은 브라우저에서 설정한 서비스로 바로 전송돼요.
+웹 버전에서는 이미지와 옷 사진이 이 페이지에만 남아요. 보관하고 싶은 것은 내보내세요.
+이 기기에는 Key를 저장할 보안 저장소가 없어요.
+정보
+출처
+설정
+일반
+언어
+시스템 설정
+한국어
+소스 코드
+라이선스
+포즈
+의상
+얼굴
+배경 소재
+갤러리 이미지는 사용할 때만 하나씩 가져와요. 앱에 포함하거나 재배포하지 않아요.
+먼저 API Key를 입력하세요.
+서비스가 Key를 거부했어요. Key가 올바른지, 이 모델을 사용할 수 있는지 확인하세요.
+주소나 모델을 찾지 못했어요. AI 설정에서 확인하세요.
+요청이 너무 많거나 계정 크레딧이 부족해요. 잠시 후 다시 시도하거나 잔액을 확인하세요.
+서비스의 안전 검사로 이 이미지가 차단됐어요. 다른 의상이나 포즈, 또는 다른 서비스로 시도해 보세요.
+서비스가 요청을 거부했어요.
+서비스에 문제가 생겼어요. 잠시 후 다시 시도하세요.
+서비스 응답이 너무 늦어요. 다시 시도하세요.
+서비스에 연결할 수 없어요. 네트워크와 주소를 확인하세요.
+서비스가 이미지 없이 응답했어요. 다시 시도하거나 룩을 바꿔 보세요.
+`)
+
+// textsPtBR are the messages without arguments in pt-BR, one a line.
+var textsPtBR = i18n.NewTextLines(`
+Mirra
+Mirra
+
+OPEN SOURCE
+Código aberto · grátis · sem conta
+Estúdio
+Guarda-roupa
+Criações
+Eu
+Seções
+Este look
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Rosto
+Roupa
+Pose
+Cenário
+Não escolhido
+Sem cenário
+Remover o cenário
+Escolha um rosto
+Escolha uma roupa
+Defina a pose
+Escolha um cenário
+Etapas
+Concluído
+Voltar
+Fechar
+Próximo: roupa
+Próximo: pose
+Me surpreenda
+Gerar
+Gerar · configure um serviço de IA
+Escolha uma pose primeiro.
+Configure um serviço de IA primeiro.
+Grátis e de código aberto; configure uma vez só
+Gerando
+Cancelar
+Falha ao gerar
+Trocar rosto
+Trocar pose
+Ampliar
+Redimensionar a coluna
+Reduzir
+Galerias
+Todos
+Todos os ângulos
+Frente
+Três quartos
+Perfil
+De cima
+De baixo
+Curto
+Médio
+Na altura dos ombros
+Longo
+Primavera
+Verão
+Outono
+Inverno
+Interior
+Cidade
+Natureza
+Festa
+Moda praia
+Lingerie
+Sexy
+18+
+Não foi possível carregar a galeria
+Tentar de novo
+Estilo
+Estúdio
+Rua
+Fundo branco
+Filme
+Anime
+Instruções extras
+Algo mais, como iluminação ou fundo
+Adicionar aos favoritos
+Remover dos favoritos
+Favoritos
+Minhas roupas
+Galeria de roupas
+Adicionar roupas
+Vestindo
+Vestir
+Nenhum favorito ainda
+Toque em ♡ numa roupa da galeria para guardá-la aqui.
+Nenhuma roupa adicionada ainda
+Adicione uma foto de roupas estendidas ou num cabide.
+Mesmo rosto, outra roupa
+Rosto usado
+Pose usada
+De novo
+Gerar de novo
+Salvar em Criações
+Em Criações
+Ver
+Exportar
+Exportado
+Excluído
+Excluir
+Excluir esta imagem?
+Ela será removida deste dispositivo.
+Você tem 18 anos ou mais?
+Isto mostra conteúdo adulto, apenas para maiores de 18 anos.
+Tenho 18 anos ou mais
+Tenho menos de 18 anos
+Categorias 18+
+Mostrar as categorias 18+ das galerias sem perguntar a idade
+Não foi possível salvar
+Voltar ao look
+Mostrar
+Seu lookbook está vazio
+Gere um look e salve em Criações para guardá-lo aqui.
+Nenhuma imagem favorita ainda
+Crie seu primeiro look
+Serviço de IA
+Configurações do serviço de IA
+Configure um serviço de IA e teste a conexão para começar a criar looks.
+Provedor
+Personalizado (compatível com OpenAI)
+Volcengine Ark
+Alibaba Cloud Model Studio
+Obter uma chave de API
+Avançado
+Retrato
+Quadrado
+Paisagem
+Restaurar padrões
+Versão
+Versão de desenvolvimento
+Verificar atualizações
+Configurações…
+Verificar Atualizações…
+Editar
+Janela
+Endereço
+Chave de API
+Chave de API (opcional)
+Mostrar
+Ocultar
+Modelo
+Nome da implantação
+Buscar modelos
+Nenhum modelo encontrado
+Listar os modelos de novo
+Tamanho
+Testar conexão
+Testar de novo
+Conectado; você já pode criar looks.
+Ainda não testado
+Testando…
+Não foi possível conectar
+Nenhum serviço de IA
+A chave fica nas chaves seguras deste dispositivo. As solicitações vão direto do seu dispositivo para o serviço que você configurou, sem passar por nenhum outro servidor.
+As solicitações vão direto do seu dispositivo para o seu próprio servidor, sem passar por nenhum outro servidor e sem custo.
+Esta versão web não guarda a chave depois que a página é fechada; digite-a de novo após recarregar. As solicitações vão direto do seu navegador para o serviço que você configurou.
+Na versão web, as imagens e roupas duram enquanto esta página estiver aberta. Exporte as que quiser guardar.
+Este dispositivo não tem um armazenamento seguro para a chave.
+Sobre
+Fontes
+Configurações
+Geral
+Idioma
+Sistema
+Português (Brasil)
+Código-fonte
+Licença
+Poses
+Roupas
+Rostos
+Cenários
+Cada imagem das galerias só é baixada quando você a usa; o app não as inclui nem as redistribui.
+Digite a chave de API primeiro.
+O serviço recusou a chave. Verifique se ela está correta e se pode usar este modelo.
+O endereço ou o modelo não foi encontrado. Verifique-os nas configurações de IA.
+Solicitações demais, ou a conta está sem créditos. Tente mais tarde ou verifique o saldo.
+A verificação de segurança do serviço bloqueou esta imagem. Tente outra roupa, outra pose ou outro serviço.
+O serviço recusou a solicitação.
+O serviço teve um problema. Tente mais tarde.
+O serviço demorou demais para responder. Tente de novo.
+Não foi possível acessar o serviço. Verifique a rede e o endereço.
+O serviço respondeu sem uma imagem. Tente de novo ou mude o look.
+`)
+
+// textsRu are the messages without arguments in ru, one a line.
+var textsRu = i18n.NewTextLines(`
+Mirra
+Mirra
+
+OPEN SOURCE
+Открытый код · бесплатно · без аккаунта
+Студия
+Гардероб
+Работы
+Профиль
+Разделы
+Этот образ
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+Лицо
+Наряд
+Поза
+Фон
+Не выбрано
+Без фона
+Убрать фон
+Выберите лицо
+Выберите наряд
+Выберите позу
+Выберите фон
+Шаги
+Готово
+Назад
+Закрыть
+Далее: наряд
+Далее: поза
+Случайный образ
+Создать
+Создать · настройте ИИ-сервис
+Сначала выберите позу.
+Сначала настройте ИИ-сервис.
+Бесплатно и с открытым кодом — достаточно настроить один раз
+Создание
+Отмена
+Не удалось создать
+Сменить лицо
+Сменить позу
+Увеличить
+Изменить ширину колонки
+Уменьшить
+Галереи
+Все
+Все ракурсы
+Спереди
+Вполоборота
+Сбоку
+Сверху
+Снизу
+Короткие
+Средние
+До плеч
+Длинные
+Весна
+Лето
+Осень
+Зима
+Интерьер
+Город
+Природа
+Вечеринка
+Купальники
+Бельё
+Секси
+18+
+Не удалось загрузить галерею
+Повторить
+Стиль
+Студия
+Улица
+Белый фон
+Плёнка
+Аниме
+Дополнительные указания
+Что-то ещё, например свет или фон
+В избранное
+Убрать из избранного
+Избранное
+Моя одежда
+Галерея нарядов
+Добавить одежду
+Надето
+Надеть
+Пока нет избранного
+Нажмите ♡ на наряде в галерее, чтобы сохранить его здесь.
+Одежда ещё не добавлена
+Добавьте фото одежды, разложенной на ровной поверхности или на вешалке.
+То же лицо, другой наряд
+Использованное лицо
+Использованная поза
+Ещё раз
+Создать ещё раз
+Сохранить в работы
+В работах
+Открыть
+Экспорт
+Экспортировано
+Удалено
+Удалить
+Удалить это изображение?
+Оно будет удалено с этого устройства.
+Вам уже есть 18?
+Здесь контент для взрослых — только для тех, кому 18 и больше.
+Мне есть 18
+Мне нет 18
+Категории 18+
+Показывать категории 18+ в галереях, не спрашивая возраст
+Не удалось сохранить
+Назад к образу
+Показать
+Лукбук пока пуст
+Создайте образ и сохраните его в работы — он появится здесь.
+Пока нет избранных изображений
+Создать первый образ
+ИИ-сервис
+Настройки ИИ-сервиса
+Настройте ИИ-сервис и проверьте подключение — и можно создавать образы.
+Провайдер
+Другой (совместимый с OpenAI)
+Volcengine Ark
+Alibaba Cloud Model Studio
+Получить API-ключ
+Дополнительно
+Вертикальный
+Квадратный
+Горизонтальный
+Сбросить настройки
+Версия
+Сборка для разработки
+Проверить обновления
+Настройки…
+Проверить обновления…
+Правка
+Окно
+Адрес
+API-ключ
+API-ключ (необязательно)
+Показать
+Скрыть
+Модель
+Имя развёртывания
+Поиск моделей
+Нет подходящих моделей
+Обновить список моделей
+Размер
+Проверить подключение
+Проверить снова
+Подключено — можно создавать образы.
+Ещё не проверено
+Проверка…
+Не удалось подключиться
+ИИ-сервис не настроен
+Ключ хранится в связке ключей этого устройства. Запросы идут напрямую с вашего устройства в настроенный сервис, без других серверов.
+Запросы идут напрямую с вашего устройства на ваш собственный сервер, без других серверов и бесплатно.
+Веб-версия не хранит ключ после закрытия страницы; после перезагрузки введите его снова. Запросы идут напрямую из вашего браузера в настроенный сервис.
+В веб-версии изображения и одежда хранятся, пока открыта эта страница. Экспортируйте то, что хотите сохранить.
+На этом устройстве нет защищённого хранилища для ключа.
+О приложении
+Источники
+Настройки
+Общие
+Язык
+Как в системе
+Русский
+Исходный код
+Лицензия
+Позы
+Наряды
+Лица
+Фоны
+Каждое изображение из галереи загружается, только когда вы его используете; приложение не содержит и не распространяет их.
+Сначала введите API-ключ.
+Сервис отклонил ключ. Проверьте, что он верный и даёт доступ к этой модели.
+Адрес или модель не найдены. Проверьте их в настройках ИИ.
+Слишком много запросов или на счёте закончились средства. Повторите позже или проверьте баланс.
+Проверка безопасности сервиса остановила это изображение. Попробуйте другой наряд, позу или сервис.
+Сервис отклонил запрос.
+Ошибка на стороне сервиса. Повторите позже.
+Сервис слишком долго не отвечал. Повторите попытку.
+Не удалось связаться с сервисом. Проверьте сеть и адрес.
+Сервис ответил без изображения. Повторите попытку или измените образ.
+`)
+
+// textsZhHans are the messages without arguments in zh-Hans, one a line.
+var textsZhHans = i18n.NewTextLines(`
+镜衣
+Mirra
+镜衣
+OPEN SOURCE
+开源版 · 免费使用 · 无需账号
+工作室
+衣橱
+作品
+我的
+分区
+本次造型
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+人脸
+服装
+姿势
+背景
+未选择
+无背景
+去掉背景
+选择人脸
+挑选服装
+设定姿势
+选择背景
+步骤
+完成
+返回
+关闭
+下一步 · 选服装
+下一步 · 选姿势
+随机一套
+生成造型
+生成造型 · 先配置 AI 服务
+先选一个姿势。
+先配置 AI 服务。
+开源版免费使用，配置一次即可
+正在生成
+取消
+生成失败
+换人脸
+换姿势
+放大
+调整栏宽
+缩小
+素材库
+全部
+全部角度
+正面
+斜侧
+侧面
+俯视
+仰视
+短发
+中发
+中长发
+长发
+春
+夏
+秋
+冬
+室内
+城市
+自然
+派对
+泳装
+内衣
+性感
+18+
+图库加载失败
+重试
+风格
+影棚
+街拍
+白底
+胶片
+动漫
+补充要求
+补充要求，例如光线、背景
+收藏
+取消收藏
+收藏
+我的上传
+服装库
+上传衣服
+正在穿
+穿上生成
+还没有收藏
+去「服装库」点 ♡ 收藏喜欢的搭配
+还没上传过衣服
+点「上传衣服」，拍一张平铺或挂拍的照片即可
+同一张脸，一键换搭配
+使用的人脸
+使用的姿势
+再生成
+再生成一次
+保存到作品
+已在作品中
+去查看
+导出
+已导出
+作品已删除
+删除
+删除这张图片？
+会从本机移除。
+你已年满 18 岁吗？
+这里是成人内容，仅限 18 岁及以上的用户浏览。
+已满 18 岁
+未满 18 岁
+18+ 分类
+打开图库的 18+ 分类时不再询问年龄
+保存失败
+返回编辑
+作品筛选
+造型册还是空的
+生成后点「保存到作品」，就会收进这本造型册
+还没有收藏的作品
+去生成第一套
+AI 服务
+AI 服务设置
+开源版无需账号——配置一次 AI 服务并测试连接，就可以开始生成造型。
+服务商
+自定义（OpenAI 兼容）
+火山方舟
+阿里云百炼
+获取 API Key
+高级设置
+竖版
+方形
+横版
+恢复默认
+版本
+开发版
+检查更新
+设置…
+检查更新…
+编辑
+窗口
+接口地址
+API Key
+API Key（可留空）
+显示
+隐藏
+模型
+部署名称
+搜索模型
+没有匹配的模型
+重新获取模型列表
+尺寸
+测试连接
+重新测试
+连接成功，可以开始生成了
+尚未测试
+正在测试…
+连接失败
+未配置 AI 服务
+Key 只保存在本机系统钥匙串，不经过任何第三方服务器；请求从你的设备直接发往你配置的服务。
+请求从你的设备直接发往你自己部署的服务，不经过任何第三方服务器，也不产生费用。
+网页版不会保存 Key，刷新页面后需要重新填写；请求从你的浏览器直接发往你配置的服务。
+网页版的作品和衣服照片只保存在当前页面，关闭前请导出想保留的。
+这台设备没有可以保存 Key 的安全存储。
+关于
+素材来源
+设置
+通用
+语言
+跟随系统
+简体中文
+源代码
+开源许可
+姿势素材
+服装素材
+人脸素材
+背景素材
+每张图库图片只在你使用时单独获取，App 不内置、也不转发这些图片。
+请先填写 API Key。
+服务拒绝了这个 Key，请检查它是否正确、能否使用这个模型。
+找不到这个地址或模型，请在 AI 设置里检查。
+请求过多，或账户额度已用完。请稍后再试，或检查余额。
+服务商的安全审核拦下了这张图。可以换一套服装或姿势，或换一家服务商再试。
+服务拒绝了这个请求。
+服务出了问题，请稍后再试。
+服务响应超时，请重试。
+连不上服务，请检查网络和地址。
+服务返回了结果，但没有图片。请重试，或换一套搭配。
+`)
+
+// textsZhHant are the messages without arguments in zh-Hant, one a line.
+var textsZhHant = i18n.NewTextLines(`
+鏡衣
+Mirra
+鏡衣
+OPEN SOURCE
+開源版 · 免費使用 · 無需帳號
+工作室
+衣櫥
+作品
+我的
+分區
+本次造型
+TODAY'S LOOK
+LIVE PREVIEW
+THIS LOOK
+WARDROBE
+LOOKBOOK
+SETTINGS
+01 FACE
+02 OUTFIT
+03 POSE
+04 SCENE
+臉孔
+服裝
+姿勢
+背景
+未選擇
+無背景
+移除背景
+選擇臉孔
+挑選服裝
+設定姿勢
+選擇背景
+步驟
+完成
+返回
+關閉
+下一步 · 選服裝
+下一步 · 選姿勢
+隨機一套
+生成造型
+生成造型 · 先設定 AI 服務
+請先選一個姿勢。
+請先設定 AI 服務。
+開源版免費使用，設定一次即可
+正在生成
+取消
+生成失敗
+換臉孔
+換姿勢
+放大
+調整欄寬
+縮小
+素材庫
+全部
+全部角度
+正面
+斜側
+側面
+俯視
+仰視
+短髮
+中髮
+中長髮
+長髮
+春
+夏
+秋
+冬
+室內
+城市
+自然
+派對
+泳裝
+內衣
+性感
+18+
+圖庫載入失敗
+重試
+風格
+攝影棚
+街拍
+白底
+底片
+動漫
+補充要求
+補充要求，例如光線、背景
+收藏
+取消收藏
+收藏
+我的上傳
+服裝庫
+上傳衣服
+正在穿
+穿上生成
+還沒有收藏
+到「服裝庫」點 ♡ 收藏喜歡的搭配
+還沒上傳過衣服
+點「上傳衣服」，拍一張平放或掛著的衣服照片即可
+同一張臉，一鍵換搭配
+使用的臉孔
+使用的姿勢
+再生成
+再生成一次
+儲存到作品
+已在作品中
+去查看
+匯出
+已匯出
+作品已刪除
+刪除
+刪除這張圖片？
+會從這台裝置上移除。
+你已年滿 18 歲嗎？
+這裡是成人內容，僅限 18 歲以上的使用者瀏覽。
+已滿 18 歲
+未滿 18 歲
+18+ 分類
+開啟圖庫的 18+ 分類時不再詢問年齡
+儲存失敗
+返回編輯
+作品篩選
+造型冊還是空的
+生成後點「儲存到作品」，就會收進這本造型冊
+還沒有收藏的作品
+去生成第一套
+AI 服務
+AI 服務設定
+開源版無需帳號——設定一次 AI 服務並測試連線，就可以開始生成造型。
+服務商
+自訂（OpenAI 相容）
+火山方舟
+阿里雲百煉
+取得 API Key
+進階設定
+直式
+方形
+橫式
+恢復預設值
+版本
+開發版
+檢查更新
+設定…
+檢查更新…
+編輯
+視窗
+API 位址
+API Key
+API Key（可留空）
+顯示
+隱藏
+模型
+部署名稱
+搜尋模型
+沒有符合的模型
+重新取得模型清單
+尺寸
+測試連線
+重新測試
+連線成功，可以開始生成了
+尚未測試
+正在測試…
+連線失敗
+未設定 AI 服務
+Key 只儲存在本機的系統鑰匙圈，不經過任何第三方伺服器；請求從你的裝置直接傳送到你設定的服務。
+請求從你的裝置直接傳送到你自己架設的伺服器，不經過任何第三方伺服器，也不產生費用。
+網頁版不會保存 Key，重新整理頁面後需要重新輸入；請求從你的瀏覽器直接傳送到你設定的服務。
+網頁版的作品和衣服照片只保存在目前的頁面，關閉前請匯出想保留的。
+這台裝置沒有可以保存 Key 的安全儲存空間。
+關於
+素材來源
+設定
+一般
+語言
+跟隨系統
+繁體中文
+原始碼
+開源授權
+姿勢素材
+服裝素材
+臉孔素材
+背景素材
+每張圖庫圖片只在你使用時個別取得，App 不內建、也不轉發這些圖片。
+請先輸入 API Key。
+服務拒絕了這個 Key，請檢查它是否正確、能否使用這個模型。
+找不到這個位址或模型，請到 AI 設定中檢查。
+請求次數過多，或帳戶額度已用完。請稍後再試，或檢查餘額。
+服務商的安全審查擋下了這張圖。可以換一套服裝或姿勢，或換一家服務商再試。
+服務拒絕了這個請求。
+服務發生問題，請稍後再試。
+服務回應逾時，請重試。
+無法連上服務，請檢查網路和位址。
+服務回傳了結果，但沒有圖片。請重試，或換一套搭配。
+`)
 
 // texts returns the messages without arguments in lang, nil for a
 // language the catalog lacks.
@@ -6505,19 +4400,40 @@ func texts(lang string) *i18n.Texts {
 
 // suppliedTexts are the messages without arguments other packages
 // supply, by language and index.
-var suppliedTexts = map[string]*[numTexts]string{}
+var suppliedTexts atomic.Pointer[map[string]*[numTexts]string]
 
 // text says the message without arguments at i in the language of msgs,
 // else of the languages it falls back to, else of the source.
+//
+//go:noinline
 func (msgs Messages) text(i int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, textsEn.At(i))
 	}
+	st := suppliedTexts.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if t := suppliedTexts[lang]; t != nil && t[i] != "" {
-			return t[i]
-		}
-		if lang == "" {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(lang, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[lang]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(Source, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[Source]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
 			return textsEn.At(i)
 		}
 		if t := texts(lang); t != nil {
@@ -6528,23 +4444,75 @@ func (msgs Messages) text(i int) string {
 	}
 }
 
+// textFor says the message without arguments at i in the language the app
+// shows under cx.
+//
+//go:noinline
+func textFor(cx *core.Scope, i int) string {
+	overlay := Catalog.Overlay(cx)
+	return Messages{lang: Catalog.MatchFor(cx, i18n.Language(cx)), overlay: overlay}.text(i)
+}
+
+// Register the catalog's message schema for runtime partial merges.
+func init() {
+	Catalog.Define(keyOfText[:],
+		i18n.MessageSpec{Key: "worksTabCount", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "eyebrowTodayGroup", Params: []i18n.Param{{Name: "group", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "eyebrowPreviewGroup", Params: []i18n.Param{{Name: "group", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "eyebrowLookbookNo", Params: []i18n.Param{{Name: "no", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "eyebrowNewLook", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "stepTab", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamString}, {Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "selectedItem", Params: []i18n.Param{{Name: "id", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "viaService", Params: []i18n.Param{{Name: "service", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "zoomPercent", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "allCount", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "favoritesCount", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "uploadsCount", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "galleryCount", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "uploadName", Params: []i18n.Param{{Name: "n", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "tapToTry", Params: []i18n.Param{{Name: "group", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "swapTo", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "savedToWorks", Params: []i18n.Param{{Name: "no", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "openWork", Params: []i18n.Param{{Name: "no", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "modelsFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "connectionFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "statusConnected", Params: []i18n.Param{{Name: "service", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "statusUntested", Params: []i18n.Param{{Name: "service", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "statusTesting", Params: []i18n.Param{{Name: "service", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "statusFailed", Params: []i18n.Param{{Name: "service", Kind: i18n.ParamString}}},
+	)
+}
+
 // Supply adds the messages t has in lang to the catalog, over its own.
 // nsgo writes the calls, in the package that supplies them, which runs
 // them as it initializes.
 func Supply(lang string, t Translation) {
+	supplyMu.Lock()
+	defer supplyMu.Unlock()
 	if len(t.Texts) > 0 {
-		st := suppliedTexts[lang]
-		if st == nil {
-			st = new([numTexts]string)
-			suppliedTexts[lang] = st
+		next := map[string]*[numTexts]string{}
+		if old := suppliedTexts.Load(); old != nil {
+			next = make(map[string]*[numTexts]string, len(*old)+1)
+			maps.Copy(next, *old)
+		}
+		var st [numTexts]string
+		if prev := next[lang]; prev != nil {
+			st = *prev
 		}
 		for i, key := range keyOfText {
 			if s, ok := t.Texts[key]; ok {
 				st[i] = s
 			}
 		}
+		next[lang] = &st
+		suppliedTexts.Store(&next)
 	}
-	s := supplied[lang]
+	next := map[string]Translation{}
+	if old := supplied.Load(); old != nil {
+		next = make(map[string]Translation, len(*old)+1)
+		maps.Copy(next, *old)
+	}
+	s := next[lang]
 	if t.WorksTabCount != nil {
 		s.WorksTabCount = t.WorksTabCount
 	}
@@ -6617,7 +4585,8 @@ func Supply(lang string, t Translation) {
 	if t.StatusFailed != nil {
 		s.StatusFailed = t.StatusFailed
 	}
-	supplied[lang] = s
+	next[lang] = s
+	supplied.Store(&next)
 	Catalog.Add(lang)
 }
 
@@ -6634,7 +4603,7 @@ func (msgs Messages) arg(s string) string {
 // in the language the app shows under cx.
 //
 // The app's name, which its packages list it under in each language.
-func AppName(cx *core.Scope) string { return For(cx).AppName() }
+func AppName(cx *core.Scope) string { return textFor(cx, textAppName) }
 
 // AppName is the package's AppName in the language of msgs.
 func (msgs Messages) AppName() string { return msgs.text(textAppName) }
@@ -6643,7 +4612,7 @@ func (msgs Messages) AppName() string { return msgs.text(textAppName) }
 // in the language the app shows under cx.
 //
 // The brand at the top of the app.
-func Brand(cx *core.Scope) string { return For(cx).Brand() }
+func Brand(cx *core.Scope) string { return textFor(cx, textBrand) }
 
 // Brand is the package's Brand in the language of msgs.
 func (msgs Messages) Brand() string { return msgs.text(textBrand) }
@@ -6652,42 +4621,42 @@ func (msgs Messages) Brand() string { return msgs.text(textBrand) }
 // in the language the app shows under cx.
 //
 // Words beside the brand, empty where the brand says enough.
-func BrandTagline(cx *core.Scope) string { return For(cx).BrandTagline() }
+func BrandTagline(cx *core.Scope) string { return textFor(cx, textBrandTagline) }
 
 // BrandTagline is the package's BrandTagline in the language of msgs.
 func (msgs Messages) BrandTagline() string { return msgs.text(textBrandTagline) }
 
 // OpenSourceBadge says "OPEN SOURCE"
 // in the language the app shows under cx.
-func OpenSourceBadge(cx *core.Scope) string { return For(cx).OpenSourceBadge() }
+func OpenSourceBadge(cx *core.Scope) string { return textFor(cx, textOpenSourceBadge) }
 
 // OpenSourceBadge is the package's OpenSourceBadge in the language of msgs.
 func (msgs Messages) OpenSourceBadge() string { return msgs.text(textOpenSourceBadge) }
 
 // OpenSourceTerms says "Open source · free · no account"
 // in the language the app shows under cx.
-func OpenSourceTerms(cx *core.Scope) string { return For(cx).OpenSourceTerms() }
+func OpenSourceTerms(cx *core.Scope) string { return textFor(cx, textOpenSourceTerms) }
 
 // OpenSourceTerms is the package's OpenSourceTerms in the language of msgs.
 func (msgs Messages) OpenSourceTerms() string { return msgs.text(textOpenSourceTerms) }
 
 // TabStudio says "Studio"
 // in the language the app shows under cx.
-func TabStudio(cx *core.Scope) string { return For(cx).TabStudio() }
+func TabStudio(cx *core.Scope) string { return textFor(cx, textTabStudio) }
 
 // TabStudio is the package's TabStudio in the language of msgs.
 func (msgs Messages) TabStudio() string { return msgs.text(textTabStudio) }
 
 // TabWardrobe says "Wardrobe"
 // in the language the app shows under cx.
-func TabWardrobe(cx *core.Scope) string { return For(cx).TabWardrobe() }
+func TabWardrobe(cx *core.Scope) string { return textFor(cx, textTabWardrobe) }
 
 // TabWardrobe is the package's TabWardrobe in the language of msgs.
 func (msgs Messages) TabWardrobe() string { return msgs.text(textTabWardrobe) }
 
 // TabWorks says "Works"
 // in the language the app shows under cx.
-func TabWorks(cx *core.Scope) string { return For(cx).TabWorks() }
+func TabWorks(cx *core.Scope) string { return textFor(cx, textTabWorks) }
 
 // TabWorks is the package's TabWorks in the language of msgs.
 func (msgs Messages) TabWorks() string { return msgs.text(textTabWorks) }
@@ -6703,9 +4672,30 @@ func (msgs Messages) WorksTabCount(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.WorksTabCount(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].WorksTabCount; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "worksTabCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WorksTabCount; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "worksTabCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WorksTabCount; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -6736,28 +4726,28 @@ func (msgs Messages) WorksTabCount(n int) string {
 
 // TabMe says "Me"
 // in the language the app shows under cx.
-func TabMe(cx *core.Scope) string { return For(cx).TabMe() }
+func TabMe(cx *core.Scope) string { return textFor(cx, textTabMe) }
 
 // TabMe is the package's TabMe in the language of msgs.
 func (msgs Messages) TabMe() string { return msgs.text(textTabMe) }
 
 // TabsLabel says "Sections"
 // in the language the app shows under cx.
-func TabsLabel(cx *core.Scope) string { return For(cx).TabsLabel() }
+func TabsLabel(cx *core.Scope) string { return textFor(cx, textTabsLabel) }
 
 // TabsLabel is the package's TabsLabel in the language of msgs.
 func (msgs Messages) TabsLabel() string { return msgs.text(textTabsLabel) }
 
 // LookTitle says "This look"
 // in the language the app shows under cx.
-func LookTitle(cx *core.Scope) string { return For(cx).LookTitle() }
+func LookTitle(cx *core.Scope) string { return textFor(cx, textLookTitle) }
 
 // LookTitle is the package's LookTitle in the language of msgs.
 func (msgs Messages) LookTitle() string { return msgs.text(textLookTitle) }
 
 // EyebrowToday says "TODAY'S LOOK"
 // in the language the app shows under cx.
-func EyebrowToday(cx *core.Scope) string { return For(cx).EyebrowToday() }
+func EyebrowToday(cx *core.Scope) string { return textFor(cx, textEyebrowToday) }
 
 // EyebrowToday is the package's EyebrowToday in the language of msgs.
 func (msgs Messages) EyebrowToday() string { return msgs.text(textEyebrowToday) }
@@ -6773,9 +4763,30 @@ func (msgs Messages) EyebrowTodayGroup(group string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.EyebrowTodayGroup(group))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].EyebrowTodayGroup; f != nil {
-			return f(group)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "eyebrowTodayGroup", group); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].EyebrowTodayGroup; f != nil {
+					return f(group)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "eyebrowTodayGroup", group); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].EyebrowTodayGroup; f != nil {
+					return f(group)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -6806,7 +4817,7 @@ func (msgs Messages) EyebrowTodayGroup(group string) string {
 
 // EyebrowPreview says "LIVE PREVIEW"
 // in the language the app shows under cx.
-func EyebrowPreview(cx *core.Scope) string { return For(cx).EyebrowPreview() }
+func EyebrowPreview(cx *core.Scope) string { return textFor(cx, textEyebrowPreview) }
 
 // EyebrowPreview is the package's EyebrowPreview in the language of msgs.
 func (msgs Messages) EyebrowPreview() string { return msgs.text(textEyebrowPreview) }
@@ -6824,9 +4835,30 @@ func (msgs Messages) EyebrowPreviewGroup(group string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.EyebrowPreviewGroup(group))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].EyebrowPreviewGroup; f != nil {
-			return f(group)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "eyebrowPreviewGroup", group); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].EyebrowPreviewGroup; f != nil {
+					return f(group)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "eyebrowPreviewGroup", group); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].EyebrowPreviewGroup; f != nil {
+					return f(group)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -6857,28 +4889,28 @@ func (msgs Messages) EyebrowPreviewGroup(group string) string {
 
 // EyebrowThisLook says "THIS LOOK"
 // in the language the app shows under cx.
-func EyebrowThisLook(cx *core.Scope) string { return For(cx).EyebrowThisLook() }
+func EyebrowThisLook(cx *core.Scope) string { return textFor(cx, textEyebrowThisLook) }
 
 // EyebrowThisLook is the package's EyebrowThisLook in the language of msgs.
 func (msgs Messages) EyebrowThisLook() string { return msgs.text(textEyebrowThisLook) }
 
 // EyebrowWardrobe says "WARDROBE"
 // in the language the app shows under cx.
-func EyebrowWardrobe(cx *core.Scope) string { return For(cx).EyebrowWardrobe() }
+func EyebrowWardrobe(cx *core.Scope) string { return textFor(cx, textEyebrowWardrobe) }
 
 // EyebrowWardrobe is the package's EyebrowWardrobe in the language of msgs.
 func (msgs Messages) EyebrowWardrobe() string { return msgs.text(textEyebrowWardrobe) }
 
 // EyebrowLookbook says "LOOKBOOK"
 // in the language the app shows under cx.
-func EyebrowLookbook(cx *core.Scope) string { return For(cx).EyebrowLookbook() }
+func EyebrowLookbook(cx *core.Scope) string { return textFor(cx, textEyebrowLookbook) }
 
 // EyebrowLookbook is the package's EyebrowLookbook in the language of msgs.
 func (msgs Messages) EyebrowLookbook() string { return msgs.text(textEyebrowLookbook) }
 
 // EyebrowSettings says "SETTINGS"
 // in the language the app shows under cx.
-func EyebrowSettings(cx *core.Scope) string { return For(cx).EyebrowSettings() }
+func EyebrowSettings(cx *core.Scope) string { return textFor(cx, textEyebrowSettings) }
 
 // EyebrowSettings is the package's EyebrowSettings in the language of msgs.
 func (msgs Messages) EyebrowSettings() string { return msgs.text(textEyebrowSettings) }
@@ -6894,9 +4926,30 @@ func (msgs Messages) EyebrowLookbookNo(no string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.EyebrowLookbookNo(no))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].EyebrowLookbookNo; f != nil {
-			return f(no)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "eyebrowLookbookNo", no); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].EyebrowLookbookNo; f != nil {
+					return f(no)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "eyebrowLookbookNo", no); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].EyebrowLookbookNo; f != nil {
+					return f(no)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -6936,9 +4989,30 @@ func (msgs Messages) EyebrowNewLook(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.EyebrowNewLook(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].EyebrowNewLook; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "eyebrowNewLook", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].EyebrowNewLook; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "eyebrowNewLook", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].EyebrowNewLook; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -6969,105 +5043,105 @@ func (msgs Messages) EyebrowNewLook(n int) string {
 
 // EyebrowFace says "01 FACE"
 // in the language the app shows under cx.
-func EyebrowFace(cx *core.Scope) string { return For(cx).EyebrowFace() }
+func EyebrowFace(cx *core.Scope) string { return textFor(cx, textEyebrowFace) }
 
 // EyebrowFace is the package's EyebrowFace in the language of msgs.
 func (msgs Messages) EyebrowFace() string { return msgs.text(textEyebrowFace) }
 
 // EyebrowOutfit says "02 OUTFIT"
 // in the language the app shows under cx.
-func EyebrowOutfit(cx *core.Scope) string { return For(cx).EyebrowOutfit() }
+func EyebrowOutfit(cx *core.Scope) string { return textFor(cx, textEyebrowOutfit) }
 
 // EyebrowOutfit is the package's EyebrowOutfit in the language of msgs.
 func (msgs Messages) EyebrowOutfit() string { return msgs.text(textEyebrowOutfit) }
 
 // EyebrowPose says "03 POSE"
 // in the language the app shows under cx.
-func EyebrowPose(cx *core.Scope) string { return For(cx).EyebrowPose() }
+func EyebrowPose(cx *core.Scope) string { return textFor(cx, textEyebrowPose) }
 
 // EyebrowPose is the package's EyebrowPose in the language of msgs.
 func (msgs Messages) EyebrowPose() string { return msgs.text(textEyebrowPose) }
 
 // EyebrowBackground says "04 SCENE"
 // in the language the app shows under cx.
-func EyebrowBackground(cx *core.Scope) string { return For(cx).EyebrowBackground() }
+func EyebrowBackground(cx *core.Scope) string { return textFor(cx, textEyebrowBackground) }
 
 // EyebrowBackground is the package's EyebrowBackground in the language of msgs.
 func (msgs Messages) EyebrowBackground() string { return msgs.text(textEyebrowBackground) }
 
 // SlotFace says "Face"
 // in the language the app shows under cx.
-func SlotFace(cx *core.Scope) string { return For(cx).SlotFace() }
+func SlotFace(cx *core.Scope) string { return textFor(cx, textSlotFace) }
 
 // SlotFace is the package's SlotFace in the language of msgs.
 func (msgs Messages) SlotFace() string { return msgs.text(textSlotFace) }
 
 // SlotCostume says "Outfit"
 // in the language the app shows under cx.
-func SlotCostume(cx *core.Scope) string { return For(cx).SlotCostume() }
+func SlotCostume(cx *core.Scope) string { return textFor(cx, textSlotCostume) }
 
 // SlotCostume is the package's SlotCostume in the language of msgs.
 func (msgs Messages) SlotCostume() string { return msgs.text(textSlotCostume) }
 
 // SlotPose says "Pose"
 // in the language the app shows under cx.
-func SlotPose(cx *core.Scope) string { return For(cx).SlotPose() }
+func SlotPose(cx *core.Scope) string { return textFor(cx, textSlotPose) }
 
 // SlotPose is the package's SlotPose in the language of msgs.
 func (msgs Messages) SlotPose() string { return msgs.text(textSlotPose) }
 
 // SlotBackground says "Scene"
 // in the language the app shows under cx.
-func SlotBackground(cx *core.Scope) string { return For(cx).SlotBackground() }
+func SlotBackground(cx *core.Scope) string { return textFor(cx, textSlotBackground) }
 
 // SlotBackground is the package's SlotBackground in the language of msgs.
 func (msgs Messages) SlotBackground() string { return msgs.text(textSlotBackground) }
 
 // NotChosen says "Not chosen"
 // in the language the app shows under cx.
-func NotChosen(cx *core.Scope) string { return For(cx).NotChosen() }
+func NotChosen(cx *core.Scope) string { return textFor(cx, textNotChosen) }
 
 // NotChosen is the package's NotChosen in the language of msgs.
 func (msgs Messages) NotChosen() string { return msgs.text(textNotChosen) }
 
 // NoBackground says "No background"
 // in the language the app shows under cx.
-func NoBackground(cx *core.Scope) string { return For(cx).NoBackground() }
+func NoBackground(cx *core.Scope) string { return textFor(cx, textNoBackground) }
 
 // NoBackground is the package's NoBackground in the language of msgs.
 func (msgs Messages) NoBackground() string { return msgs.text(textNoBackground) }
 
 // RemoveBackground says "Remove the background"
 // in the language the app shows under cx.
-func RemoveBackground(cx *core.Scope) string { return For(cx).RemoveBackground() }
+func RemoveBackground(cx *core.Scope) string { return textFor(cx, textRemoveBackground) }
 
 // RemoveBackground is the package's RemoveBackground in the language of msgs.
 func (msgs Messages) RemoveBackground() string { return msgs.text(textRemoveBackground) }
 
 // StepFace says "Choose a face"
 // in the language the app shows under cx.
-func StepFace(cx *core.Scope) string { return For(cx).StepFace() }
+func StepFace(cx *core.Scope) string { return textFor(cx, textStepFace) }
 
 // StepFace is the package's StepFace in the language of msgs.
 func (msgs Messages) StepFace() string { return msgs.text(textStepFace) }
 
 // StepCostume says "Choose an outfit"
 // in the language the app shows under cx.
-func StepCostume(cx *core.Scope) string { return For(cx).StepCostume() }
+func StepCostume(cx *core.Scope) string { return textFor(cx, textStepCostume) }
 
 // StepCostume is the package's StepCostume in the language of msgs.
 func (msgs Messages) StepCostume() string { return msgs.text(textStepCostume) }
 
 // StepPose says "Set the pose"
 // in the language the app shows under cx.
-func StepPose(cx *core.Scope) string { return For(cx).StepPose() }
+func StepPose(cx *core.Scope) string { return textFor(cx, textStepPose) }
 
 // StepPose is the package's StepPose in the language of msgs.
 func (msgs Messages) StepPose() string { return msgs.text(textStepPose) }
 
 // StepBackground says "Choose a background"
 // in the language the app shows under cx.
-func StepBackground(cx *core.Scope) string { return For(cx).StepBackground() }
+func StepBackground(cx *core.Scope) string { return textFor(cx, textStepBackground) }
 
 // StepBackground is the package's StepBackground in the language of msgs.
 func (msgs Messages) StepBackground() string { return msgs.text(textStepBackground) }
@@ -7083,9 +5157,30 @@ func (msgs Messages) StepTab(n string, name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StepTab(n, name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StepTab; f != nil {
-			return f(n, name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "stepTab", n, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StepTab; f != nil {
+					return f(n, name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "stepTab", n, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StepTab; f != nil {
+					return f(n, name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7116,7 +5211,7 @@ func (msgs Messages) StepTab(n string, name string) string {
 
 // StepsLabel says "Steps"
 // in the language the app shows under cx.
-func StepsLabel(cx *core.Scope) string { return For(cx).StepsLabel() }
+func StepsLabel(cx *core.Scope) string { return textFor(cx, textStepsLabel) }
 
 // StepsLabel is the package's StepsLabel in the language of msgs.
 func (msgs Messages) StepsLabel() string { return msgs.text(textStepsLabel) }
@@ -7132,9 +5227,30 @@ func (msgs Messages) SelectedItem(id string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SelectedItem(id))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SelectedItem; f != nil {
-			return f(id)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "selectedItem", id); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SelectedItem; f != nil {
+					return f(id)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "selectedItem", id); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SelectedItem; f != nil {
+					return f(id)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7165,70 +5281,70 @@ func (msgs Messages) SelectedItem(id string) string {
 
 // Done says "Done"
 // in the language the app shows under cx.
-func Done(cx *core.Scope) string { return For(cx).Done() }
+func Done(cx *core.Scope) string { return textFor(cx, textDone) }
 
 // Done is the package's Done in the language of msgs.
 func (msgs Messages) Done() string { return msgs.text(textDone) }
 
 // Back says "Back"
 // in the language the app shows under cx.
-func Back(cx *core.Scope) string { return For(cx).Back() }
+func Back(cx *core.Scope) string { return textFor(cx, textBack) }
 
 // Back is the package's Back in the language of msgs.
 func (msgs Messages) Back() string { return msgs.text(textBack) }
 
 // Close says "Close"
 // in the language the app shows under cx.
-func Close(cx *core.Scope) string { return For(cx).Close() }
+func Close(cx *core.Scope) string { return textFor(cx, textClose) }
 
 // Close is the package's Close in the language of msgs.
 func (msgs Messages) Close() string { return msgs.text(textClose) }
 
 // NextCostume says "Next: outfit"
 // in the language the app shows under cx.
-func NextCostume(cx *core.Scope) string { return For(cx).NextCostume() }
+func NextCostume(cx *core.Scope) string { return textFor(cx, textNextCostume) }
 
 // NextCostume is the package's NextCostume in the language of msgs.
 func (msgs Messages) NextCostume() string { return msgs.text(textNextCostume) }
 
 // NextPose says "Next: pose"
 // in the language the app shows under cx.
-func NextPose(cx *core.Scope) string { return For(cx).NextPose() }
+func NextPose(cx *core.Scope) string { return textFor(cx, textNextPose) }
 
 // NextPose is the package's NextPose in the language of msgs.
 func (msgs Messages) NextPose() string { return msgs.text(textNextPose) }
 
 // Surprise says "Surprise me"
 // in the language the app shows under cx.
-func Surprise(cx *core.Scope) string { return For(cx).Surprise() }
+func Surprise(cx *core.Scope) string { return textFor(cx, textSurprise) }
 
 // Surprise is the package's Surprise in the language of msgs.
 func (msgs Messages) Surprise() string { return msgs.text(textSurprise) }
 
 // Generate says "Generate"
 // in the language the app shows under cx.
-func Generate(cx *core.Scope) string { return For(cx).Generate() }
+func Generate(cx *core.Scope) string { return textFor(cx, textGenerate) }
 
 // Generate is the package's Generate in the language of msgs.
 func (msgs Messages) Generate() string { return msgs.text(textGenerate) }
 
 // GenerateNeedsService says "Generate · set up an AI service"
 // in the language the app shows under cx.
-func GenerateNeedsService(cx *core.Scope) string { return For(cx).GenerateNeedsService() }
+func GenerateNeedsService(cx *core.Scope) string { return textFor(cx, textGenerateNeedsService) }
 
 // GenerateNeedsService is the package's GenerateNeedsService in the language of msgs.
 func (msgs Messages) GenerateNeedsService() string { return msgs.text(textGenerateNeedsService) }
 
 // NeedPose says "Choose a pose first."
 // in the language the app shows under cx.
-func NeedPose(cx *core.Scope) string { return For(cx).NeedPose() }
+func NeedPose(cx *core.Scope) string { return textFor(cx, textNeedPose) }
 
 // NeedPose is the package's NeedPose in the language of msgs.
 func (msgs Messages) NeedPose() string { return msgs.text(textNeedPose) }
 
 // NeedService says "Set up an AI service first."
 // in the language the app shows under cx.
-func NeedService(cx *core.Scope) string { return For(cx).NeedService() }
+func NeedService(cx *core.Scope) string { return textFor(cx, textNeedService) }
 
 // NeedService is the package's NeedService in the language of msgs.
 func (msgs Messages) NeedService() string { return msgs.text(textNeedService) }
@@ -7244,9 +5360,30 @@ func (msgs Messages) ViaService(service string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ViaService(service))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ViaService; f != nil {
-			return f(service)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "viaService", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ViaService; f != nil {
+					return f(service)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "viaService", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ViaService; f != nil {
+					return f(service)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7277,63 +5414,63 @@ func (msgs Messages) ViaService(service string) string {
 
 // ConfigureOnce says "Free and open source; set it up once"
 // in the language the app shows under cx.
-func ConfigureOnce(cx *core.Scope) string { return For(cx).ConfigureOnce() }
+func ConfigureOnce(cx *core.Scope) string { return textFor(cx, textConfigureOnce) }
 
 // ConfigureOnce is the package's ConfigureOnce in the language of msgs.
 func (msgs Messages) ConfigureOnce() string { return msgs.text(textConfigureOnce) }
 
 // Generating says "Generating"
 // in the language the app shows under cx.
-func Generating(cx *core.Scope) string { return For(cx).Generating() }
+func Generating(cx *core.Scope) string { return textFor(cx, textGenerating) }
 
 // Generating is the package's Generating in the language of msgs.
 func (msgs Messages) Generating() string { return msgs.text(textGenerating) }
 
 // Cancel says "Cancel"
 // in the language the app shows under cx.
-func Cancel(cx *core.Scope) string { return For(cx).Cancel() }
+func Cancel(cx *core.Scope) string { return textFor(cx, textCancel) }
 
 // Cancel is the package's Cancel in the language of msgs.
 func (msgs Messages) Cancel() string { return msgs.text(textCancel) }
 
 // GenerateFailed says "Generation failed"
 // in the language the app shows under cx.
-func GenerateFailed(cx *core.Scope) string { return For(cx).GenerateFailed() }
+func GenerateFailed(cx *core.Scope) string { return textFor(cx, textGenerateFailed) }
 
 // GenerateFailed is the package's GenerateFailed in the language of msgs.
 func (msgs Messages) GenerateFailed() string { return msgs.text(textGenerateFailed) }
 
 // ChangeFace says "Change face"
 // in the language the app shows under cx.
-func ChangeFace(cx *core.Scope) string { return For(cx).ChangeFace() }
+func ChangeFace(cx *core.Scope) string { return textFor(cx, textChangeFace) }
 
 // ChangeFace is the package's ChangeFace in the language of msgs.
 func (msgs Messages) ChangeFace() string { return msgs.text(textChangeFace) }
 
 // ChangePose says "Change pose"
 // in the language the app shows under cx.
-func ChangePose(cx *core.Scope) string { return For(cx).ChangePose() }
+func ChangePose(cx *core.Scope) string { return textFor(cx, textChangePose) }
 
 // ChangePose is the package's ChangePose in the language of msgs.
 func (msgs Messages) ChangePose() string { return msgs.text(textChangePose) }
 
 // ZoomIn says "Zoom in"
 // in the language the app shows under cx.
-func ZoomIn(cx *core.Scope) string { return For(cx).ZoomIn() }
+func ZoomIn(cx *core.Scope) string { return textFor(cx, textZoomIn) }
 
 // ZoomIn is the package's ZoomIn in the language of msgs.
 func (msgs Messages) ZoomIn() string { return msgs.text(textZoomIn) }
 
 // ResizeColumn says "Resize the column"
 // in the language the app shows under cx.
-func ResizeColumn(cx *core.Scope) string { return For(cx).ResizeColumn() }
+func ResizeColumn(cx *core.Scope) string { return textFor(cx, textResizeColumn) }
 
 // ResizeColumn is the package's ResizeColumn in the language of msgs.
 func (msgs Messages) ResizeColumn() string { return msgs.text(textResizeColumn) }
 
 // ZoomOut says "Zoom out"
 // in the language the app shows under cx.
-func ZoomOut(cx *core.Scope) string { return For(cx).ZoomOut() }
+func ZoomOut(cx *core.Scope) string { return textFor(cx, textZoomOut) }
 
 // ZoomOut is the package's ZoomOut in the language of msgs.
 func (msgs Messages) ZoomOut() string { return msgs.text(textZoomOut) }
@@ -7347,9 +5484,30 @@ func (msgs Messages) ZoomPercent(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ZoomPercent(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ZoomPercent; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "zoomPercent", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ZoomPercent; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "zoomPercent", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ZoomPercent; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7380,14 +5538,14 @@ func (msgs Messages) ZoomPercent(n int) string {
 
 // FiltersLabel says "Galleries"
 // in the language the app shows under cx.
-func FiltersLabel(cx *core.Scope) string { return For(cx).FiltersLabel() }
+func FiltersLabel(cx *core.Scope) string { return textFor(cx, textFiltersLabel) }
 
 // FiltersLabel is the package's FiltersLabel in the language of msgs.
 func (msgs Messages) FiltersLabel() string { return msgs.text(textFiltersLabel) }
 
 // All says "All"
 // in the language the app shows under cx.
-func All(cx *core.Scope) string { return For(cx).All() }
+func All(cx *core.Scope) string { return textFor(cx, textAll) }
 
 // All is the package's All in the language of msgs.
 func (msgs Messages) All() string { return msgs.text(textAll) }
@@ -7401,9 +5559,30 @@ func (msgs Messages) AllCount(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AllCount(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AllCount; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "allCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AllCount; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "allCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AllCount; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7434,245 +5613,245 @@ func (msgs Messages) AllCount(n int) string {
 
 // AllAngles says "All angles"
 // in the language the app shows under cx.
-func AllAngles(cx *core.Scope) string { return For(cx).AllAngles() }
+func AllAngles(cx *core.Scope) string { return textFor(cx, textAllAngles) }
 
 // AllAngles is the package's AllAngles in the language of msgs.
 func (msgs Messages) AllAngles() string { return msgs.text(textAllAngles) }
 
 // AngleFront says "Front"
 // in the language the app shows under cx.
-func AngleFront(cx *core.Scope) string { return For(cx).AngleFront() }
+func AngleFront(cx *core.Scope) string { return textFor(cx, textAngleFront) }
 
 // AngleFront is the package's AngleFront in the language of msgs.
 func (msgs Messages) AngleFront() string { return msgs.text(textAngleFront) }
 
 // AngleThreeQuarter says "Three-quarter"
 // in the language the app shows under cx.
-func AngleThreeQuarter(cx *core.Scope) string { return For(cx).AngleThreeQuarter() }
+func AngleThreeQuarter(cx *core.Scope) string { return textFor(cx, textAngleThreeQuarter) }
 
 // AngleThreeQuarter is the package's AngleThreeQuarter in the language of msgs.
 func (msgs Messages) AngleThreeQuarter() string { return msgs.text(textAngleThreeQuarter) }
 
 // AngleSide says "Side"
 // in the language the app shows under cx.
-func AngleSide(cx *core.Scope) string { return For(cx).AngleSide() }
+func AngleSide(cx *core.Scope) string { return textFor(cx, textAngleSide) }
 
 // AngleSide is the package's AngleSide in the language of msgs.
 func (msgs Messages) AngleSide() string { return msgs.text(textAngleSide) }
 
 // AngleHigh says "From above"
 // in the language the app shows under cx.
-func AngleHigh(cx *core.Scope) string { return For(cx).AngleHigh() }
+func AngleHigh(cx *core.Scope) string { return textFor(cx, textAngleHigh) }
 
 // AngleHigh is the package's AngleHigh in the language of msgs.
 func (msgs Messages) AngleHigh() string { return msgs.text(textAngleHigh) }
 
 // AngleLow says "From below"
 // in the language the app shows under cx.
-func AngleLow(cx *core.Scope) string { return For(cx).AngleLow() }
+func AngleLow(cx *core.Scope) string { return textFor(cx, textAngleLow) }
 
 // AngleLow is the package's AngleLow in the language of msgs.
 func (msgs Messages) AngleLow() string { return msgs.text(textAngleLow) }
 
 // HairShort says "Short"
 // in the language the app shows under cx.
-func HairShort(cx *core.Scope) string { return For(cx).HairShort() }
+func HairShort(cx *core.Scope) string { return textFor(cx, textHairShort) }
 
 // HairShort is the package's HairShort in the language of msgs.
 func (msgs Messages) HairShort() string { return msgs.text(textHairShort) }
 
 // HairMedium says "Medium"
 // in the language the app shows under cx.
-func HairMedium(cx *core.Scope) string { return For(cx).HairMedium() }
+func HairMedium(cx *core.Scope) string { return textFor(cx, textHairMedium) }
 
 // HairMedium is the package's HairMedium in the language of msgs.
 func (msgs Messages) HairMedium() string { return msgs.text(textHairMedium) }
 
 // HairSemiLong says "Shoulder-length"
 // in the language the app shows under cx.
-func HairSemiLong(cx *core.Scope) string { return For(cx).HairSemiLong() }
+func HairSemiLong(cx *core.Scope) string { return textFor(cx, textHairSemiLong) }
 
 // HairSemiLong is the package's HairSemiLong in the language of msgs.
 func (msgs Messages) HairSemiLong() string { return msgs.text(textHairSemiLong) }
 
 // HairLong says "Long"
 // in the language the app shows under cx.
-func HairLong(cx *core.Scope) string { return For(cx).HairLong() }
+func HairLong(cx *core.Scope) string { return textFor(cx, textHairLong) }
 
 // HairLong is the package's HairLong in the language of msgs.
 func (msgs Messages) HairLong() string { return msgs.text(textHairLong) }
 
 // GroupSpring says "Spring"
 // in the language the app shows under cx.
-func GroupSpring(cx *core.Scope) string { return For(cx).GroupSpring() }
+func GroupSpring(cx *core.Scope) string { return textFor(cx, textGroupSpring) }
 
 // GroupSpring is the package's GroupSpring in the language of msgs.
 func (msgs Messages) GroupSpring() string { return msgs.text(textGroupSpring) }
 
 // GroupSummer says "Summer"
 // in the language the app shows under cx.
-func GroupSummer(cx *core.Scope) string { return For(cx).GroupSummer() }
+func GroupSummer(cx *core.Scope) string { return textFor(cx, textGroupSummer) }
 
 // GroupSummer is the package's GroupSummer in the language of msgs.
 func (msgs Messages) GroupSummer() string { return msgs.text(textGroupSummer) }
 
 // GroupAutumn says "Autumn"
 // in the language the app shows under cx.
-func GroupAutumn(cx *core.Scope) string { return For(cx).GroupAutumn() }
+func GroupAutumn(cx *core.Scope) string { return textFor(cx, textGroupAutumn) }
 
 // GroupAutumn is the package's GroupAutumn in the language of msgs.
 func (msgs Messages) GroupAutumn() string { return msgs.text(textGroupAutumn) }
 
 // GroupWinter says "Winter"
 // in the language the app shows under cx.
-func GroupWinter(cx *core.Scope) string { return For(cx).GroupWinter() }
+func GroupWinter(cx *core.Scope) string { return textFor(cx, textGroupWinter) }
 
 // GroupWinter is the package's GroupWinter in the language of msgs.
 func (msgs Messages) GroupWinter() string { return msgs.text(textGroupWinter) }
 
 // GroupIndoor says "Indoor"
 // in the language the app shows under cx.
-func GroupIndoor(cx *core.Scope) string { return For(cx).GroupIndoor() }
+func GroupIndoor(cx *core.Scope) string { return textFor(cx, textGroupIndoor) }
 
 // GroupIndoor is the package's GroupIndoor in the language of msgs.
 func (msgs Messages) GroupIndoor() string { return msgs.text(textGroupIndoor) }
 
 // GroupCity says "City"
 // in the language the app shows under cx.
-func GroupCity(cx *core.Scope) string { return For(cx).GroupCity() }
+func GroupCity(cx *core.Scope) string { return textFor(cx, textGroupCity) }
 
 // GroupCity is the package's GroupCity in the language of msgs.
 func (msgs Messages) GroupCity() string { return msgs.text(textGroupCity) }
 
 // GroupNature says "Nature"
 // in the language the app shows under cx.
-func GroupNature(cx *core.Scope) string { return For(cx).GroupNature() }
+func GroupNature(cx *core.Scope) string { return textFor(cx, textGroupNature) }
 
 // GroupNature is the package's GroupNature in the language of msgs.
 func (msgs Messages) GroupNature() string { return msgs.text(textGroupNature) }
 
 // GroupParty says "Party"
 // in the language the app shows under cx.
-func GroupParty(cx *core.Scope) string { return For(cx).GroupParty() }
+func GroupParty(cx *core.Scope) string { return textFor(cx, textGroupParty) }
 
 // GroupParty is the package's GroupParty in the language of msgs.
 func (msgs Messages) GroupParty() string { return msgs.text(textGroupParty) }
 
 // GroupSwimwear says "Swimwear"
 // in the language the app shows under cx.
-func GroupSwimwear(cx *core.Scope) string { return For(cx).GroupSwimwear() }
+func GroupSwimwear(cx *core.Scope) string { return textFor(cx, textGroupSwimwear) }
 
 // GroupSwimwear is the package's GroupSwimwear in the language of msgs.
 func (msgs Messages) GroupSwimwear() string { return msgs.text(textGroupSwimwear) }
 
 // GroupLingerie says "Lingerie"
 // in the language the app shows under cx.
-func GroupLingerie(cx *core.Scope) string { return For(cx).GroupLingerie() }
+func GroupLingerie(cx *core.Scope) string { return textFor(cx, textGroupLingerie) }
 
 // GroupLingerie is the package's GroupLingerie in the language of msgs.
 func (msgs Messages) GroupLingerie() string { return msgs.text(textGroupLingerie) }
 
 // GroupSexy says "Sexy"
 // in the language the app shows under cx.
-func GroupSexy(cx *core.Scope) string { return For(cx).GroupSexy() }
+func GroupSexy(cx *core.Scope) string { return textFor(cx, textGroupSexy) }
 
 // GroupSexy is the package's GroupSexy in the language of msgs.
 func (msgs Messages) GroupSexy() string { return msgs.text(textGroupSexy) }
 
 // AdultChip says "18+"
 // in the language the app shows under cx.
-func AdultChip(cx *core.Scope) string { return For(cx).AdultChip() }
+func AdultChip(cx *core.Scope) string { return textFor(cx, textAdultChip) }
 
 // AdultChip is the package's AdultChip in the language of msgs.
 func (msgs Messages) AdultChip() string { return msgs.text(textAdultChip) }
 
 // LoadFailed says "Couldn't load the gallery"
 // in the language the app shows under cx.
-func LoadFailed(cx *core.Scope) string { return For(cx).LoadFailed() }
+func LoadFailed(cx *core.Scope) string { return textFor(cx, textLoadFailed) }
 
 // LoadFailed is the package's LoadFailed in the language of msgs.
 func (msgs Messages) LoadFailed() string { return msgs.text(textLoadFailed) }
 
 // Retry says "Retry"
 // in the language the app shows under cx.
-func Retry(cx *core.Scope) string { return For(cx).Retry() }
+func Retry(cx *core.Scope) string { return textFor(cx, textRetry) }
 
 // Retry is the package's Retry in the language of msgs.
 func (msgs Messages) Retry() string { return msgs.text(textRetry) }
 
 // StyleLabel says "Style"
 // in the language the app shows under cx.
-func StyleLabel(cx *core.Scope) string { return For(cx).StyleLabel() }
+func StyleLabel(cx *core.Scope) string { return textFor(cx, textStyleLabel) }
 
 // StyleLabel is the package's StyleLabel in the language of msgs.
 func (msgs Messages) StyleLabel() string { return msgs.text(textStyleLabel) }
 
 // StyleStudio says "Studio"
 // in the language the app shows under cx.
-func StyleStudio(cx *core.Scope) string { return For(cx).StyleStudio() }
+func StyleStudio(cx *core.Scope) string { return textFor(cx, textStyleStudio) }
 
 // StyleStudio is the package's StyleStudio in the language of msgs.
 func (msgs Messages) StyleStudio() string { return msgs.text(textStyleStudio) }
 
 // StyleStreet says "Street"
 // in the language the app shows under cx.
-func StyleStreet(cx *core.Scope) string { return For(cx).StyleStreet() }
+func StyleStreet(cx *core.Scope) string { return textFor(cx, textStyleStreet) }
 
 // StyleStreet is the package's StyleStreet in the language of msgs.
 func (msgs Messages) StyleStreet() string { return msgs.text(textStyleStreet) }
 
 // StyleWhite says "White backdrop"
 // in the language the app shows under cx.
-func StyleWhite(cx *core.Scope) string { return For(cx).StyleWhite() }
+func StyleWhite(cx *core.Scope) string { return textFor(cx, textStyleWhite) }
 
 // StyleWhite is the package's StyleWhite in the language of msgs.
 func (msgs Messages) StyleWhite() string { return msgs.text(textStyleWhite) }
 
 // StyleFilm says "Film"
 // in the language the app shows under cx.
-func StyleFilm(cx *core.Scope) string { return For(cx).StyleFilm() }
+func StyleFilm(cx *core.Scope) string { return textFor(cx, textStyleFilm) }
 
 // StyleFilm is the package's StyleFilm in the language of msgs.
 func (msgs Messages) StyleFilm() string { return msgs.text(textStyleFilm) }
 
 // StyleAnime says "Anime"
 // in the language the app shows under cx.
-func StyleAnime(cx *core.Scope) string { return For(cx).StyleAnime() }
+func StyleAnime(cx *core.Scope) string { return textFor(cx, textStyleAnime) }
 
 // StyleAnime is the package's StyleAnime in the language of msgs.
 func (msgs Messages) StyleAnime() string { return msgs.text(textStyleAnime) }
 
 // NoteLabel says "Extra instructions"
 // in the language the app shows under cx.
-func NoteLabel(cx *core.Scope) string { return For(cx).NoteLabel() }
+func NoteLabel(cx *core.Scope) string { return textFor(cx, textNoteLabel) }
 
 // NoteLabel is the package's NoteLabel in the language of msgs.
 func (msgs Messages) NoteLabel() string { return msgs.text(textNoteLabel) }
 
 // NotePlaceholder says "Anything else, such as lighting or background"
 // in the language the app shows under cx.
-func NotePlaceholder(cx *core.Scope) string { return For(cx).NotePlaceholder() }
+func NotePlaceholder(cx *core.Scope) string { return textFor(cx, textNotePlaceholder) }
 
 // NotePlaceholder is the package's NotePlaceholder in the language of msgs.
 func (msgs Messages) NotePlaceholder() string { return msgs.text(textNotePlaceholder) }
 
 // Favorite says "Add to favorites"
 // in the language the app shows under cx.
-func Favorite(cx *core.Scope) string { return For(cx).Favorite() }
+func Favorite(cx *core.Scope) string { return textFor(cx, textFavorite) }
 
 // Favorite is the package's Favorite in the language of msgs.
 func (msgs Messages) Favorite() string { return msgs.text(textFavorite) }
 
 // Unfavorite says "Remove from favorites"
 // in the language the app shows under cx.
-func Unfavorite(cx *core.Scope) string { return For(cx).Unfavorite() }
+func Unfavorite(cx *core.Scope) string { return textFor(cx, textUnfavorite) }
 
 // Unfavorite is the package's Unfavorite in the language of msgs.
 func (msgs Messages) Unfavorite() string { return msgs.text(textUnfavorite) }
 
 // Favorites says "Favorites"
 // in the language the app shows under cx.
-func Favorites(cx *core.Scope) string { return For(cx).Favorites() }
+func Favorites(cx *core.Scope) string { return textFor(cx, textFavorites) }
 
 // Favorites is the package's Favorites in the language of msgs.
 func (msgs Messages) Favorites() string { return msgs.text(textFavorites) }
@@ -7686,9 +5865,30 @@ func (msgs Messages) FavoritesCount(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FavoritesCount(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FavoritesCount; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "favoritesCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FavoritesCount; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "favoritesCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FavoritesCount; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7719,7 +5919,7 @@ func (msgs Messages) FavoritesCount(n int) string {
 
 // MyUploads says "My clothes"
 // in the language the app shows under cx.
-func MyUploads(cx *core.Scope) string { return For(cx).MyUploads() }
+func MyUploads(cx *core.Scope) string { return textFor(cx, textMyUploads) }
 
 // MyUploads is the package's MyUploads in the language of msgs.
 func (msgs Messages) MyUploads() string { return msgs.text(textMyUploads) }
@@ -7733,9 +5933,30 @@ func (msgs Messages) UploadsCount(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.UploadsCount(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].UploadsCount; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "uploadsCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].UploadsCount; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "uploadsCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].UploadsCount; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7766,7 +5987,7 @@ func (msgs Messages) UploadsCount(n int) string {
 
 // OutfitGallery says "Outfit gallery"
 // in the language the app shows under cx.
-func OutfitGallery(cx *core.Scope) string { return For(cx).OutfitGallery() }
+func OutfitGallery(cx *core.Scope) string { return textFor(cx, textOutfitGallery) }
 
 // OutfitGallery is the package's OutfitGallery in the language of msgs.
 func (msgs Messages) OutfitGallery() string { return msgs.text(textOutfitGallery) }
@@ -7780,9 +6001,30 @@ func (msgs Messages) GalleryCount(n int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.GalleryCount(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].GalleryCount; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "galleryCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].GalleryCount; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "galleryCount", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].GalleryCount; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7822,9 +6064,30 @@ func (msgs Messages) UploadName(n string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.UploadName(n))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].UploadName; f != nil {
-			return f(n)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "uploadName", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].UploadName; f != nil {
+					return f(n)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "uploadName", n); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].UploadName; f != nil {
+					return f(n)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7855,14 +6118,14 @@ func (msgs Messages) UploadName(n string) string {
 
 // UploadClothes says "Add clothes"
 // in the language the app shows under cx.
-func UploadClothes(cx *core.Scope) string { return For(cx).UploadClothes() }
+func UploadClothes(cx *core.Scope) string { return textFor(cx, textUploadClothes) }
 
 // UploadClothes is the package's UploadClothes in the language of msgs.
 func (msgs Messages) UploadClothes() string { return msgs.text(textUploadClothes) }
 
 // Wearing says "Wearing"
 // in the language the app shows under cx.
-func Wearing(cx *core.Scope) string { return For(cx).Wearing() }
+func Wearing(cx *core.Scope) string { return textFor(cx, textWearing) }
 
 // Wearing is the package's Wearing in the language of msgs.
 func (msgs Messages) Wearing() string { return msgs.text(textWearing) }
@@ -7878,9 +6141,30 @@ func (msgs Messages) TapToTry(group string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TapToTry(group))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].TapToTry; f != nil {
-			return f(group)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "tapToTry", group); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TapToTry; f != nil {
+					return f(group)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "tapToTry", group); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TapToTry; f != nil {
+					return f(group)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7911,42 +6195,42 @@ func (msgs Messages) TapToTry(group string) string {
 
 // WearAndGenerate says "Wear it"
 // in the language the app shows under cx.
-func WearAndGenerate(cx *core.Scope) string { return For(cx).WearAndGenerate() }
+func WearAndGenerate(cx *core.Scope) string { return textFor(cx, textWearAndGenerate) }
 
 // WearAndGenerate is the package's WearAndGenerate in the language of msgs.
 func (msgs Messages) WearAndGenerate() string { return msgs.text(textWearAndGenerate) }
 
 // NoFavoritesTitle says "No favorites yet"
 // in the language the app shows under cx.
-func NoFavoritesTitle(cx *core.Scope) string { return For(cx).NoFavoritesTitle() }
+func NoFavoritesTitle(cx *core.Scope) string { return textFor(cx, textNoFavoritesTitle) }
 
 // NoFavoritesTitle is the package's NoFavoritesTitle in the language of msgs.
 func (msgs Messages) NoFavoritesTitle() string { return msgs.text(textNoFavoritesTitle) }
 
 // NoFavoritesBody says "Tap ♡ on an outfit in the gallery to keep it here."
 // in the language the app shows under cx.
-func NoFavoritesBody(cx *core.Scope) string { return For(cx).NoFavoritesBody() }
+func NoFavoritesBody(cx *core.Scope) string { return textFor(cx, textNoFavoritesBody) }
 
 // NoFavoritesBody is the package's NoFavoritesBody in the language of msgs.
 func (msgs Messages) NoFavoritesBody() string { return msgs.text(textNoFavoritesBody) }
 
 // NoUploadsTitle says "No clothes added yet"
 // in the language the app shows under cx.
-func NoUploadsTitle(cx *core.Scope) string { return For(cx).NoUploadsTitle() }
+func NoUploadsTitle(cx *core.Scope) string { return textFor(cx, textNoUploadsTitle) }
 
 // NoUploadsTitle is the package's NoUploadsTitle in the language of msgs.
 func (msgs Messages) NoUploadsTitle() string { return msgs.text(textNoUploadsTitle) }
 
 // NoUploadsBody says "Add a photo of clothes laid flat or on a hanger."
 // in the language the app shows under cx.
-func NoUploadsBody(cx *core.Scope) string { return For(cx).NoUploadsBody() }
+func NoUploadsBody(cx *core.Scope) string { return textFor(cx, textNoUploadsBody) }
 
 // NoUploadsBody is the package's NoUploadsBody in the language of msgs.
 func (msgs Messages) NoUploadsBody() string { return msgs.text(textNoUploadsBody) }
 
 // SwapOutfit says "Same face, another outfit"
 // in the language the app shows under cx.
-func SwapOutfit(cx *core.Scope) string { return For(cx).SwapOutfit() }
+func SwapOutfit(cx *core.Scope) string { return textFor(cx, textSwapOutfit) }
 
 // SwapOutfit is the package's SwapOutfit in the language of msgs.
 func (msgs Messages) SwapOutfit() string { return msgs.text(textSwapOutfit) }
@@ -7962,9 +6246,30 @@ func (msgs Messages) SwapTo(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SwapTo(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SwapTo; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "swapTo", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SwapTo; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "swapTo", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SwapTo; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -7995,42 +6300,42 @@ func (msgs Messages) SwapTo(name string) string {
 
 // UsedFace says "Face used"
 // in the language the app shows under cx.
-func UsedFace(cx *core.Scope) string { return For(cx).UsedFace() }
+func UsedFace(cx *core.Scope) string { return textFor(cx, textUsedFace) }
 
 // UsedFace is the package's UsedFace in the language of msgs.
 func (msgs Messages) UsedFace() string { return msgs.text(textUsedFace) }
 
 // UsedPose says "Pose used"
 // in the language the app shows under cx.
-func UsedPose(cx *core.Scope) string { return For(cx).UsedPose() }
+func UsedPose(cx *core.Scope) string { return textFor(cx, textUsedPose) }
 
 // UsedPose is the package's UsedPose in the language of msgs.
 func (msgs Messages) UsedPose() string { return msgs.text(textUsedPose) }
 
 // Regenerate says "Again"
 // in the language the app shows under cx.
-func Regenerate(cx *core.Scope) string { return For(cx).Regenerate() }
+func Regenerate(cx *core.Scope) string { return textFor(cx, textRegenerate) }
 
 // Regenerate is the package's Regenerate in the language of msgs.
 func (msgs Messages) Regenerate() string { return msgs.text(textRegenerate) }
 
 // RegenerateOnce says "Generate again"
 // in the language the app shows under cx.
-func RegenerateOnce(cx *core.Scope) string { return For(cx).RegenerateOnce() }
+func RegenerateOnce(cx *core.Scope) string { return textFor(cx, textRegenerateOnce) }
 
 // RegenerateOnce is the package's RegenerateOnce in the language of msgs.
 func (msgs Messages) RegenerateOnce() string { return msgs.text(textRegenerateOnce) }
 
 // SaveToWorks says "Save to Works"
 // in the language the app shows under cx.
-func SaveToWorks(cx *core.Scope) string { return For(cx).SaveToWorks() }
+func SaveToWorks(cx *core.Scope) string { return textFor(cx, textSaveToWorks) }
 
 // SaveToWorks is the package's SaveToWorks in the language of msgs.
 func (msgs Messages) SaveToWorks() string { return msgs.text(textSaveToWorks) }
 
 // InWorks says "In Works"
 // in the language the app shows under cx.
-func InWorks(cx *core.Scope) string { return For(cx).InWorks() }
+func InWorks(cx *core.Scope) string { return textFor(cx, textInWorks) }
 
 // InWorks is the package's InWorks in the language of msgs.
 func (msgs Messages) InWorks() string { return msgs.text(textInWorks) }
@@ -8046,9 +6351,30 @@ func (msgs Messages) SavedToWorks(no string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SavedToWorks(no))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SavedToWorks; f != nil {
-			return f(no)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "savedToWorks", no); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SavedToWorks; f != nil {
+					return f(no)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "savedToWorks", no); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SavedToWorks; f != nil {
+					return f(no)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8079,140 +6405,140 @@ func (msgs Messages) SavedToWorks(no string) string {
 
 // SeeWorks says "See"
 // in the language the app shows under cx.
-func SeeWorks(cx *core.Scope) string { return For(cx).SeeWorks() }
+func SeeWorks(cx *core.Scope) string { return textFor(cx, textSeeWorks) }
 
 // SeeWorks is the package's SeeWorks in the language of msgs.
 func (msgs Messages) SeeWorks() string { return msgs.text(textSeeWorks) }
 
 // Export says "Export"
 // in the language the app shows under cx.
-func Export(cx *core.Scope) string { return For(cx).Export() }
+func Export(cx *core.Scope) string { return textFor(cx, textExport) }
 
 // Export is the package's Export in the language of msgs.
 func (msgs Messages) Export() string { return msgs.text(textExport) }
 
 // Exported says "Exported"
 // in the language the app shows under cx.
-func Exported(cx *core.Scope) string { return For(cx).Exported() }
+func Exported(cx *core.Scope) string { return textFor(cx, textExported) }
 
 // Exported is the package's Exported in the language of msgs.
 func (msgs Messages) Exported() string { return msgs.text(textExported) }
 
 // Deleted says "Deleted"
 // in the language the app shows under cx.
-func Deleted(cx *core.Scope) string { return For(cx).Deleted() }
+func Deleted(cx *core.Scope) string { return textFor(cx, textDeleted) }
 
 // Deleted is the package's Deleted in the language of msgs.
 func (msgs Messages) Deleted() string { return msgs.text(textDeleted) }
 
 // Delete says "Delete"
 // in the language the app shows under cx.
-func Delete(cx *core.Scope) string { return For(cx).Delete() }
+func Delete(cx *core.Scope) string { return textFor(cx, textDelete) }
 
 // Delete is the package's Delete in the language of msgs.
 func (msgs Messages) Delete() string { return msgs.text(textDelete) }
 
 // DeleteConfirm says "Delete this picture?"
 // in the language the app shows under cx.
-func DeleteConfirm(cx *core.Scope) string { return For(cx).DeleteConfirm() }
+func DeleteConfirm(cx *core.Scope) string { return textFor(cx, textDeleteConfirm) }
 
 // DeleteConfirm is the package's DeleteConfirm in the language of msgs.
 func (msgs Messages) DeleteConfirm() string { return msgs.text(textDeleteConfirm) }
 
 // DeleteConfirmBody says "It is removed from this device."
 // in the language the app shows under cx.
-func DeleteConfirmBody(cx *core.Scope) string { return For(cx).DeleteConfirmBody() }
+func DeleteConfirmBody(cx *core.Scope) string { return textFor(cx, textDeleteConfirmBody) }
 
 // DeleteConfirmBody is the package's DeleteConfirmBody in the language of msgs.
 func (msgs Messages) DeleteConfirmBody() string { return msgs.text(textDeleteConfirmBody) }
 
 // AdultConfirm says "Are you 18 or older?"
 // in the language the app shows under cx.
-func AdultConfirm(cx *core.Scope) string { return For(cx).AdultConfirm() }
+func AdultConfirm(cx *core.Scope) string { return textFor(cx, textAdultConfirm) }
 
 // AdultConfirm is the package's AdultConfirm in the language of msgs.
 func (msgs Messages) AdultConfirm() string { return msgs.text(textAdultConfirm) }
 
 // AdultConfirmBody says "This shows adult content, for people 18 and older only."
 // in the language the app shows under cx.
-func AdultConfirmBody(cx *core.Scope) string { return For(cx).AdultConfirmBody() }
+func AdultConfirmBody(cx *core.Scope) string { return textFor(cx, textAdultConfirmBody) }
 
 // AdultConfirmBody is the package's AdultConfirmBody in the language of msgs.
 func (msgs Messages) AdultConfirmBody() string { return msgs.text(textAdultConfirmBody) }
 
 // AdultYes says "I'm 18 or older"
 // in the language the app shows under cx.
-func AdultYes(cx *core.Scope) string { return For(cx).AdultYes() }
+func AdultYes(cx *core.Scope) string { return textFor(cx, textAdultYes) }
 
 // AdultYes is the package's AdultYes in the language of msgs.
 func (msgs Messages) AdultYes() string { return msgs.text(textAdultYes) }
 
 // AdultNo says "I'm under 18"
 // in the language the app shows under cx.
-func AdultNo(cx *core.Scope) string { return For(cx).AdultNo() }
+func AdultNo(cx *core.Scope) string { return textFor(cx, textAdultNo) }
 
 // AdultNo is the package's AdultNo in the language of msgs.
 func (msgs Messages) AdultNo() string { return msgs.text(textAdultNo) }
 
 // AdultSetting says "18+ categories"
 // in the language the app shows under cx.
-func AdultSetting(cx *core.Scope) string { return For(cx).AdultSetting() }
+func AdultSetting(cx *core.Scope) string { return textFor(cx, textAdultSetting) }
 
 // AdultSetting is the package's AdultSetting in the language of msgs.
 func (msgs Messages) AdultSetting() string { return msgs.text(textAdultSetting) }
 
 // AdultSettingDetail says "Show the galleries' 18+ categories without asking your age"
 // in the language the app shows under cx.
-func AdultSettingDetail(cx *core.Scope) string { return For(cx).AdultSettingDetail() }
+func AdultSettingDetail(cx *core.Scope) string { return textFor(cx, textAdultSettingDetail) }
 
 // AdultSettingDetail is the package's AdultSettingDetail in the language of msgs.
 func (msgs Messages) AdultSettingDetail() string { return msgs.text(textAdultSettingDetail) }
 
 // SaveFailed says "Couldn't save"
 // in the language the app shows under cx.
-func SaveFailed(cx *core.Scope) string { return For(cx).SaveFailed() }
+func SaveFailed(cx *core.Scope) string { return textFor(cx, textSaveFailed) }
 
 // SaveFailed is the package's SaveFailed in the language of msgs.
 func (msgs Messages) SaveFailed() string { return msgs.text(textSaveFailed) }
 
 // BackToEdit says "Back to the look"
 // in the language the app shows under cx.
-func BackToEdit(cx *core.Scope) string { return For(cx).BackToEdit() }
+func BackToEdit(cx *core.Scope) string { return textFor(cx, textBackToEdit) }
 
 // BackToEdit is the package's BackToEdit in the language of msgs.
 func (msgs Messages) BackToEdit() string { return msgs.text(textBackToEdit) }
 
 // WorksFilter says "Show"
 // in the language the app shows under cx.
-func WorksFilter(cx *core.Scope) string { return For(cx).WorksFilter() }
+func WorksFilter(cx *core.Scope) string { return textFor(cx, textWorksFilter) }
 
 // WorksFilter is the package's WorksFilter in the language of msgs.
 func (msgs Messages) WorksFilter() string { return msgs.text(textWorksFilter) }
 
 // NoWorksTitle says "Your lookbook is empty"
 // in the language the app shows under cx.
-func NoWorksTitle(cx *core.Scope) string { return For(cx).NoWorksTitle() }
+func NoWorksTitle(cx *core.Scope) string { return textFor(cx, textNoWorksTitle) }
 
 // NoWorksTitle is the package's NoWorksTitle in the language of msgs.
 func (msgs Messages) NoWorksTitle() string { return msgs.text(textNoWorksTitle) }
 
 // NoWorksBody says "Generate a look and save it to Works to keep it here."
 // in the language the app shows under cx.
-func NoWorksBody(cx *core.Scope) string { return For(cx).NoWorksBody() }
+func NoWorksBody(cx *core.Scope) string { return textFor(cx, textNoWorksBody) }
 
 // NoWorksBody is the package's NoWorksBody in the language of msgs.
 func (msgs Messages) NoWorksBody() string { return msgs.text(textNoWorksBody) }
 
 // NoFavoriteWorksTitle says "No favorite pictures yet"
 // in the language the app shows under cx.
-func NoFavoriteWorksTitle(cx *core.Scope) string { return For(cx).NoFavoriteWorksTitle() }
+func NoFavoriteWorksTitle(cx *core.Scope) string { return textFor(cx, textNoFavoriteWorksTitle) }
 
 // NoFavoriteWorksTitle is the package's NoFavoriteWorksTitle in the language of msgs.
 func (msgs Messages) NoFavoriteWorksTitle() string { return msgs.text(textNoFavoriteWorksTitle) }
 
 // FirstLook says "Make your first look"
 // in the language the app shows under cx.
-func FirstLook(cx *core.Scope) string { return For(cx).FirstLook() }
+func FirstLook(cx *core.Scope) string { return textFor(cx, textFirstLook) }
 
 // FirstLook is the package's FirstLook in the language of msgs.
 func (msgs Messages) FirstLook() string { return msgs.text(textFirstLook) }
@@ -8228,9 +6554,30 @@ func (msgs Messages) OpenWork(no string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.OpenWork(no))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].OpenWork; f != nil {
-			return f(no)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "openWork", no); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].OpenWork; f != nil {
+					return f(no)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "openWork", no); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].OpenWork; f != nil {
+					return f(no)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8261,210 +6608,210 @@ func (msgs Messages) OpenWork(no string) string {
 
 // AiService says "AI service"
 // in the language the app shows under cx.
-func AiService(cx *core.Scope) string { return For(cx).AiService() }
+func AiService(cx *core.Scope) string { return textFor(cx, textAiService) }
 
 // AiService is the package's AiService in the language of msgs.
 func (msgs Messages) AiService() string { return msgs.text(textAiService) }
 
 // AiServiceSettings says "AI service settings"
 // in the language the app shows under cx.
-func AiServiceSettings(cx *core.Scope) string { return For(cx).AiServiceSettings() }
+func AiServiceSettings(cx *core.Scope) string { return textFor(cx, textAiServiceSettings) }
 
 // AiServiceSettings is the package's AiServiceSettings in the language of msgs.
 func (msgs Messages) AiServiceSettings() string { return msgs.text(textAiServiceSettings) }
 
 // ServiceIntro says "Set up an AI service and test the connection, and you can start making looks."
 // in the language the app shows under cx.
-func ServiceIntro(cx *core.Scope) string { return For(cx).ServiceIntro() }
+func ServiceIntro(cx *core.Scope) string { return textFor(cx, textServiceIntro) }
 
 // ServiceIntro is the package's ServiceIntro in the language of msgs.
 func (msgs Messages) ServiceIntro() string { return msgs.text(textServiceIntro) }
 
 // Provider says "Provider"
 // in the language the app shows under cx.
-func Provider(cx *core.Scope) string { return For(cx).Provider() }
+func Provider(cx *core.Scope) string { return textFor(cx, textProvider) }
 
 // Provider is the package's Provider in the language of msgs.
 func (msgs Messages) Provider() string { return msgs.text(textProvider) }
 
 // ProviderCustom says "Custom (OpenAI-compatible)"
 // in the language the app shows under cx.
-func ProviderCustom(cx *core.Scope) string { return For(cx).ProviderCustom() }
+func ProviderCustom(cx *core.Scope) string { return textFor(cx, textProviderCustom) }
 
 // ProviderCustom is the package's ProviderCustom in the language of msgs.
 func (msgs Messages) ProviderCustom() string { return msgs.text(textProviderCustom) }
 
 // ProviderVolcengine says "Volcengine Ark"
 // in the language the app shows under cx.
-func ProviderVolcengine(cx *core.Scope) string { return For(cx).ProviderVolcengine() }
+func ProviderVolcengine(cx *core.Scope) string { return textFor(cx, textProviderVolcengine) }
 
 // ProviderVolcengine is the package's ProviderVolcengine in the language of msgs.
 func (msgs Messages) ProviderVolcengine() string { return msgs.text(textProviderVolcengine) }
 
 // ProviderDashScope says "Alibaba Cloud Model Studio"
 // in the language the app shows under cx.
-func ProviderDashScope(cx *core.Scope) string { return For(cx).ProviderDashScope() }
+func ProviderDashScope(cx *core.Scope) string { return textFor(cx, textProviderDashScope) }
 
 // ProviderDashScope is the package's ProviderDashScope in the language of msgs.
 func (msgs Messages) ProviderDashScope() string { return msgs.text(textProviderDashScope) }
 
 // GetApiKey says "Get an API key"
 // in the language the app shows under cx.
-func GetApiKey(cx *core.Scope) string { return For(cx).GetApiKey() }
+func GetApiKey(cx *core.Scope) string { return textFor(cx, textGetApiKey) }
 
 // GetApiKey is the package's GetApiKey in the language of msgs.
 func (msgs Messages) GetApiKey() string { return msgs.text(textGetApiKey) }
 
 // AdvancedSettings says "Advanced"
 // in the language the app shows under cx.
-func AdvancedSettings(cx *core.Scope) string { return For(cx).AdvancedSettings() }
+func AdvancedSettings(cx *core.Scope) string { return textFor(cx, textAdvancedSettings) }
 
 // AdvancedSettings is the package's AdvancedSettings in the language of msgs.
 func (msgs Messages) AdvancedSettings() string { return msgs.text(textAdvancedSettings) }
 
 // SizePortrait says "Portrait"
 // in the language the app shows under cx.
-func SizePortrait(cx *core.Scope) string { return For(cx).SizePortrait() }
+func SizePortrait(cx *core.Scope) string { return textFor(cx, textSizePortrait) }
 
 // SizePortrait is the package's SizePortrait in the language of msgs.
 func (msgs Messages) SizePortrait() string { return msgs.text(textSizePortrait) }
 
 // SizeSquare says "Square"
 // in the language the app shows under cx.
-func SizeSquare(cx *core.Scope) string { return For(cx).SizeSquare() }
+func SizeSquare(cx *core.Scope) string { return textFor(cx, textSizeSquare) }
 
 // SizeSquare is the package's SizeSquare in the language of msgs.
 func (msgs Messages) SizeSquare() string { return msgs.text(textSizeSquare) }
 
 // SizeLandscape says "Landscape"
 // in the language the app shows under cx.
-func SizeLandscape(cx *core.Scope) string { return For(cx).SizeLandscape() }
+func SizeLandscape(cx *core.Scope) string { return textFor(cx, textSizeLandscape) }
 
 // SizeLandscape is the package's SizeLandscape in the language of msgs.
 func (msgs Messages) SizeLandscape() string { return msgs.text(textSizeLandscape) }
 
 // ResetDefaults says "Reset to defaults"
 // in the language the app shows under cx.
-func ResetDefaults(cx *core.Scope) string { return For(cx).ResetDefaults() }
+func ResetDefaults(cx *core.Scope) string { return textFor(cx, textResetDefaults) }
 
 // ResetDefaults is the package's ResetDefaults in the language of msgs.
 func (msgs Messages) ResetDefaults() string { return msgs.text(textResetDefaults) }
 
 // Version says "Version"
 // in the language the app shows under cx.
-func Version(cx *core.Scope) string { return For(cx).Version() }
+func Version(cx *core.Scope) string { return textFor(cx, textVersion) }
 
 // Version is the package's Version in the language of msgs.
 func (msgs Messages) Version() string { return msgs.text(textVersion) }
 
 // VersionDevelopment says "Development build"
 // in the language the app shows under cx.
-func VersionDevelopment(cx *core.Scope) string { return For(cx).VersionDevelopment() }
+func VersionDevelopment(cx *core.Scope) string { return textFor(cx, textVersionDevelopment) }
 
 // VersionDevelopment is the package's VersionDevelopment in the language of msgs.
 func (msgs Messages) VersionDevelopment() string { return msgs.text(textVersionDevelopment) }
 
 // CheckForUpdates says "Check for updates"
 // in the language the app shows under cx.
-func CheckForUpdates(cx *core.Scope) string { return For(cx).CheckForUpdates() }
+func CheckForUpdates(cx *core.Scope) string { return textFor(cx, textCheckForUpdates) }
 
 // CheckForUpdates is the package's CheckForUpdates in the language of msgs.
 func (msgs Messages) CheckForUpdates() string { return msgs.text(textCheckForUpdates) }
 
 // MenuSettings says "Settings…"
 // in the language the app shows under cx.
-func MenuSettings(cx *core.Scope) string { return For(cx).MenuSettings() }
+func MenuSettings(cx *core.Scope) string { return textFor(cx, textMenuSettings) }
 
 // MenuSettings is the package's MenuSettings in the language of msgs.
 func (msgs Messages) MenuSettings() string { return msgs.text(textMenuSettings) }
 
 // MenuCheckForUpdates says "Check for Updates…"
 // in the language the app shows under cx.
-func MenuCheckForUpdates(cx *core.Scope) string { return For(cx).MenuCheckForUpdates() }
+func MenuCheckForUpdates(cx *core.Scope) string { return textFor(cx, textMenuCheckForUpdates) }
 
 // MenuCheckForUpdates is the package's MenuCheckForUpdates in the language of msgs.
 func (msgs Messages) MenuCheckForUpdates() string { return msgs.text(textMenuCheckForUpdates) }
 
 // MenuEdit says "Edit"
 // in the language the app shows under cx.
-func MenuEdit(cx *core.Scope) string { return For(cx).MenuEdit() }
+func MenuEdit(cx *core.Scope) string { return textFor(cx, textMenuEdit) }
 
 // MenuEdit is the package's MenuEdit in the language of msgs.
 func (msgs Messages) MenuEdit() string { return msgs.text(textMenuEdit) }
 
 // MenuWindow says "Window"
 // in the language the app shows under cx.
-func MenuWindow(cx *core.Scope) string { return For(cx).MenuWindow() }
+func MenuWindow(cx *core.Scope) string { return textFor(cx, textMenuWindow) }
 
 // MenuWindow is the package's MenuWindow in the language of msgs.
 func (msgs Messages) MenuWindow() string { return msgs.text(textMenuWindow) }
 
 // BaseURL says "Address"
 // in the language the app shows under cx.
-func BaseURL(cx *core.Scope) string { return For(cx).BaseURL() }
+func BaseURL(cx *core.Scope) string { return textFor(cx, textBaseURL) }
 
 // BaseURL is the package's BaseURL in the language of msgs.
 func (msgs Messages) BaseURL() string { return msgs.text(textBaseURL) }
 
 // ApiKey says "API key"
 // in the language the app shows under cx.
-func ApiKey(cx *core.Scope) string { return For(cx).ApiKey() }
+func ApiKey(cx *core.Scope) string { return textFor(cx, textApiKey) }
 
 // ApiKey is the package's ApiKey in the language of msgs.
 func (msgs Messages) ApiKey() string { return msgs.text(textApiKey) }
 
 // ApiKeyOptional says "API key (optional)"
 // in the language the app shows under cx.
-func ApiKeyOptional(cx *core.Scope) string { return For(cx).ApiKeyOptional() }
+func ApiKeyOptional(cx *core.Scope) string { return textFor(cx, textApiKeyOptional) }
 
 // ApiKeyOptional is the package's ApiKeyOptional in the language of msgs.
 func (msgs Messages) ApiKeyOptional() string { return msgs.text(textApiKeyOptional) }
 
 // ShowKey says "Show"
 // in the language the app shows under cx.
-func ShowKey(cx *core.Scope) string { return For(cx).ShowKey() }
+func ShowKey(cx *core.Scope) string { return textFor(cx, textShowKey) }
 
 // ShowKey is the package's ShowKey in the language of msgs.
 func (msgs Messages) ShowKey() string { return msgs.text(textShowKey) }
 
 // HideKey says "Hide"
 // in the language the app shows under cx.
-func HideKey(cx *core.Scope) string { return For(cx).HideKey() }
+func HideKey(cx *core.Scope) string { return textFor(cx, textHideKey) }
 
 // HideKey is the package's HideKey in the language of msgs.
 func (msgs Messages) HideKey() string { return msgs.text(textHideKey) }
 
 // Model says "Model"
 // in the language the app shows under cx.
-func Model(cx *core.Scope) string { return For(cx).Model() }
+func Model(cx *core.Scope) string { return textFor(cx, textModel) }
 
 // Model is the package's Model in the language of msgs.
 func (msgs Messages) Model() string { return msgs.text(textModel) }
 
 // Deployment says "Deployment name"
 // in the language the app shows under cx.
-func Deployment(cx *core.Scope) string { return For(cx).Deployment() }
+func Deployment(cx *core.Scope) string { return textFor(cx, textDeployment) }
 
 // Deployment is the package's Deployment in the language of msgs.
 func (msgs Messages) Deployment() string { return msgs.text(textDeployment) }
 
 // SearchModels says "Search models"
 // in the language the app shows under cx.
-func SearchModels(cx *core.Scope) string { return For(cx).SearchModels() }
+func SearchModels(cx *core.Scope) string { return textFor(cx, textSearchModels) }
 
 // SearchModels is the package's SearchModels in the language of msgs.
 func (msgs Messages) SearchModels() string { return msgs.text(textSearchModels) }
 
 // NoModelMatches says "No model matches"
 // in the language the app shows under cx.
-func NoModelMatches(cx *core.Scope) string { return For(cx).NoModelMatches() }
+func NoModelMatches(cx *core.Scope) string { return textFor(cx, textNoModelMatches) }
 
 // NoModelMatches is the package's NoModelMatches in the language of msgs.
 func (msgs Messages) NoModelMatches() string { return msgs.text(textNoModelMatches) }
 
 // RefreshModels says "List the models again"
 // in the language the app shows under cx.
-func RefreshModels(cx *core.Scope) string { return For(cx).RefreshModels() }
+func RefreshModels(cx *core.Scope) string { return textFor(cx, textRefreshModels) }
 
 // RefreshModels is the package's RefreshModels in the language of msgs.
 func (msgs Messages) RefreshModels() string { return msgs.text(textRefreshModels) }
@@ -8480,9 +6827,30 @@ func (msgs Messages) ModelsFailed(error_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ModelsFailed(error_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ModelsFailed; f != nil {
-			return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "modelsFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ModelsFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "modelsFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ModelsFailed; f != nil {
+					return f(error_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8513,49 +6881,49 @@ func (msgs Messages) ModelsFailed(error_ string) string {
 
 // Size says "Size"
 // in the language the app shows under cx.
-func Size(cx *core.Scope) string { return For(cx).Size() }
+func Size(cx *core.Scope) string { return textFor(cx, textSize) }
 
 // Size is the package's Size in the language of msgs.
 func (msgs Messages) Size() string { return msgs.text(textSize) }
 
 // TestConnection says "Test connection"
 // in the language the app shows under cx.
-func TestConnection(cx *core.Scope) string { return For(cx).TestConnection() }
+func TestConnection(cx *core.Scope) string { return textFor(cx, textTestConnection) }
 
 // TestConnection is the package's TestConnection in the language of msgs.
 func (msgs Messages) TestConnection() string { return msgs.text(textTestConnection) }
 
 // TestAgain says "Test again"
 // in the language the app shows under cx.
-func TestAgain(cx *core.Scope) string { return For(cx).TestAgain() }
+func TestAgain(cx *core.Scope) string { return textFor(cx, textTestAgain) }
 
 // TestAgain is the package's TestAgain in the language of msgs.
 func (msgs Messages) TestAgain() string { return msgs.text(textTestAgain) }
 
 // ConnectionOK says "Connected; you can start making looks."
 // in the language the app shows under cx.
-func ConnectionOK(cx *core.Scope) string { return For(cx).ConnectionOK() }
+func ConnectionOK(cx *core.Scope) string { return textFor(cx, textConnectionOK) }
 
 // ConnectionOK is the package's ConnectionOK in the language of msgs.
 func (msgs Messages) ConnectionOK() string { return msgs.text(textConnectionOK) }
 
 // ConnectionUntested says "Not tested yet"
 // in the language the app shows under cx.
-func ConnectionUntested(cx *core.Scope) string { return For(cx).ConnectionUntested() }
+func ConnectionUntested(cx *core.Scope) string { return textFor(cx, textConnectionUntested) }
 
 // ConnectionUntested is the package's ConnectionUntested in the language of msgs.
 func (msgs Messages) ConnectionUntested() string { return msgs.text(textConnectionUntested) }
 
 // ConnectionTesting says "Testing…"
 // in the language the app shows under cx.
-func ConnectionTesting(cx *core.Scope) string { return For(cx).ConnectionTesting() }
+func ConnectionTesting(cx *core.Scope) string { return textFor(cx, textConnectionTesting) }
 
 // ConnectionTesting is the package's ConnectionTesting in the language of msgs.
 func (msgs Messages) ConnectionTesting() string { return msgs.text(textConnectionTesting) }
 
 // ConnectionFailedShort says "Couldn't connect"
 // in the language the app shows under cx.
-func ConnectionFailedShort(cx *core.Scope) string { return For(cx).ConnectionFailedShort() }
+func ConnectionFailedShort(cx *core.Scope) string { return textFor(cx, textConnectionFailedShort) }
 
 // ConnectionFailedShort is the package's ConnectionFailedShort in the language of msgs.
 func (msgs Messages) ConnectionFailedShort() string { return msgs.text(textConnectionFailedShort) }
@@ -8571,9 +6939,30 @@ func (msgs Messages) ConnectionFailed(error_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ConnectionFailed(error_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ConnectionFailed; f != nil {
-			return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "connectionFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ConnectionFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "connectionFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ConnectionFailed; f != nil {
+					return f(error_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8604,7 +6993,7 @@ func (msgs Messages) ConnectionFailed(error_ string) string {
 
 // StatusUnconfigured says "No AI service"
 // in the language the app shows under cx.
-func StatusUnconfigured(cx *core.Scope) string { return For(cx).StatusUnconfigured() }
+func StatusUnconfigured(cx *core.Scope) string { return textFor(cx, textStatusUnconfigured) }
 
 // StatusUnconfigured is the package's StatusUnconfigured in the language of msgs.
 func (msgs Messages) StatusUnconfigured() string { return msgs.text(textStatusUnconfigured) }
@@ -8620,9 +7009,30 @@ func (msgs Messages) StatusConnected(service string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StatusConnected(service))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StatusConnected; f != nil {
-			return f(service)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "statusConnected", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StatusConnected; f != nil {
+					return f(service)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "statusConnected", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StatusConnected; f != nil {
+					return f(service)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8662,9 +7072,30 @@ func (msgs Messages) StatusUntested(service string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StatusUntested(service))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StatusUntested; f != nil {
-			return f(service)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "statusUntested", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StatusUntested; f != nil {
+					return f(service)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "statusUntested", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StatusUntested; f != nil {
+					return f(service)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8704,9 +7135,30 @@ func (msgs Messages) StatusTesting(service string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StatusTesting(service))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StatusTesting; f != nil {
-			return f(service)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "statusTesting", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StatusTesting; f != nil {
+					return f(service)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "statusTesting", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StatusTesting; f != nil {
+					return f(service)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8746,9 +7198,30 @@ func (msgs Messages) StatusFailed(service string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StatusFailed(service))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StatusFailed; f != nil {
-			return f(service)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "statusFailed", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StatusFailed; f != nil {
+					return f(service)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "statusFailed", service); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StatusFailed; f != nil {
+					return f(service)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -8779,77 +7252,77 @@ func (msgs Messages) StatusFailed(service string) string {
 
 // PrivacyCloud says "The key stays in this device's keychain. Requests go straight from your device to the service you set up, through no other server."
 // in the language the app shows under cx.
-func PrivacyCloud(cx *core.Scope) string { return For(cx).PrivacyCloud() }
+func PrivacyCloud(cx *core.Scope) string { return textFor(cx, textPrivacyCloud) }
 
 // PrivacyCloud is the package's PrivacyCloud in the language of msgs.
 func (msgs Messages) PrivacyCloud() string { return msgs.text(textPrivacyCloud) }
 
 // PrivacyLocal says "Requests go straight from your device to your own server, through no other server, at no cost."
 // in the language the app shows under cx.
-func PrivacyLocal(cx *core.Scope) string { return For(cx).PrivacyLocal() }
+func PrivacyLocal(cx *core.Scope) string { return textFor(cx, textPrivacyLocal) }
 
 // PrivacyLocal is the package's PrivacyLocal in the language of msgs.
 func (msgs Messages) PrivacyLocal() string { return msgs.text(textPrivacyLocal) }
 
 // PrivacyWeb says "This web version keeps no key once the page closes; enter it again after a reload. Requests go straight from your browser to the service you set up."
 // in the language the app shows under cx.
-func PrivacyWeb(cx *core.Scope) string { return For(cx).PrivacyWeb() }
+func PrivacyWeb(cx *core.Scope) string { return textFor(cx, textPrivacyWeb) }
 
 // PrivacyWeb is the package's PrivacyWeb in the language of msgs.
 func (msgs Messages) PrivacyWeb() string { return msgs.text(textPrivacyWeb) }
 
 // PageOnly says "In the web version, pictures and clothes last as long as this page. Export the ones you want to keep."
 // in the language the app shows under cx.
-func PageOnly(cx *core.Scope) string { return For(cx).PageOnly() }
+func PageOnly(cx *core.Scope) string { return textFor(cx, textPageOnly) }
 
 // PageOnly is the package's PageOnly in the language of msgs.
 func (msgs Messages) PageOnly() string { return msgs.text(textPageOnly) }
 
 // KeyUnavailable says "This device has no secure store for the key."
 // in the language the app shows under cx.
-func KeyUnavailable(cx *core.Scope) string { return For(cx).KeyUnavailable() }
+func KeyUnavailable(cx *core.Scope) string { return textFor(cx, textKeyUnavailable) }
 
 // KeyUnavailable is the package's KeyUnavailable in the language of msgs.
 func (msgs Messages) KeyUnavailable() string { return msgs.text(textKeyUnavailable) }
 
 // AboutSection says "About"
 // in the language the app shows under cx.
-func AboutSection(cx *core.Scope) string { return For(cx).AboutSection() }
+func AboutSection(cx *core.Scope) string { return textFor(cx, textAboutSection) }
 
 // AboutSection is the package's AboutSection in the language of msgs.
 func (msgs Messages) AboutSection() string { return msgs.text(textAboutSection) }
 
 // SourcesSection says "Sources"
 // in the language the app shows under cx.
-func SourcesSection(cx *core.Scope) string { return For(cx).SourcesSection() }
+func SourcesSection(cx *core.Scope) string { return textFor(cx, textSourcesSection) }
 
 // SourcesSection is the package's SourcesSection in the language of msgs.
 func (msgs Messages) SourcesSection() string { return msgs.text(textSourcesSection) }
 
 // Settings says "Settings"
 // in the language the app shows under cx.
-func Settings(cx *core.Scope) string { return For(cx).Settings() }
+func Settings(cx *core.Scope) string { return textFor(cx, textSettings) }
 
 // Settings is the package's Settings in the language of msgs.
 func (msgs Messages) Settings() string { return msgs.text(textSettings) }
 
 // SettingsGeneral says "General"
 // in the language the app shows under cx.
-func SettingsGeneral(cx *core.Scope) string { return For(cx).SettingsGeneral() }
+func SettingsGeneral(cx *core.Scope) string { return textFor(cx, textSettingsGeneral) }
 
 // SettingsGeneral is the package's SettingsGeneral in the language of msgs.
 func (msgs Messages) SettingsGeneral() string { return msgs.text(textSettingsGeneral) }
 
 // Language says "Language"
 // in the language the app shows under cx.
-func Language(cx *core.Scope) string { return For(cx).Language() }
+func Language(cx *core.Scope) string { return textFor(cx, textLanguage) }
 
 // Language is the package's Language in the language of msgs.
 func (msgs Messages) Language() string { return msgs.text(textLanguage) }
 
 // LanguageSystem says "System"
 // in the language the app shows under cx.
-func LanguageSystem(cx *core.Scope) string { return For(cx).LanguageSystem() }
+func LanguageSystem(cx *core.Scope) string { return textFor(cx, textLanguageSystem) }
 
 // LanguageSystem is the package's LanguageSystem in the language of msgs.
 func (msgs Messages) LanguageSystem() string { return msgs.text(textLanguageSystem) }
@@ -8858,126 +7331,126 @@ func (msgs Messages) LanguageSystem() string { return msgs.text(textLanguageSyst
 // in the language the app shows under cx.
 //
 // The name of the language this catalog is in, written in it, in the language menu.
-func LanguageName(cx *core.Scope) string { return For(cx).LanguageName() }
+func LanguageName(cx *core.Scope) string { return textFor(cx, textLanguageName) }
 
 // LanguageName is the package's LanguageName in the language of msgs.
 func (msgs Messages) LanguageName() string { return msgs.text(textLanguageName) }
 
 // SourceCode says "Source code"
 // in the language the app shows under cx.
-func SourceCode(cx *core.Scope) string { return For(cx).SourceCode() }
+func SourceCode(cx *core.Scope) string { return textFor(cx, textSourceCode) }
 
 // SourceCode is the package's SourceCode in the language of msgs.
 func (msgs Messages) SourceCode() string { return msgs.text(textSourceCode) }
 
 // License says "License"
 // in the language the app shows under cx.
-func License(cx *core.Scope) string { return For(cx).License() }
+func License(cx *core.Scope) string { return textFor(cx, textLicense) }
 
 // License is the package's License in the language of msgs.
 func (msgs Messages) License() string { return msgs.text(textLicense) }
 
 // SourcesPose says "Poses"
 // in the language the app shows under cx.
-func SourcesPose(cx *core.Scope) string { return For(cx).SourcesPose() }
+func SourcesPose(cx *core.Scope) string { return textFor(cx, textSourcesPose) }
 
 // SourcesPose is the package's SourcesPose in the language of msgs.
 func (msgs Messages) SourcesPose() string { return msgs.text(textSourcesPose) }
 
 // SourcesOutfit says "Outfits"
 // in the language the app shows under cx.
-func SourcesOutfit(cx *core.Scope) string { return For(cx).SourcesOutfit() }
+func SourcesOutfit(cx *core.Scope) string { return textFor(cx, textSourcesOutfit) }
 
 // SourcesOutfit is the package's SourcesOutfit in the language of msgs.
 func (msgs Messages) SourcesOutfit() string { return msgs.text(textSourcesOutfit) }
 
 // SourcesFace says "Faces"
 // in the language the app shows under cx.
-func SourcesFace(cx *core.Scope) string { return For(cx).SourcesFace() }
+func SourcesFace(cx *core.Scope) string { return textFor(cx, textSourcesFace) }
 
 // SourcesFace is the package's SourcesFace in the language of msgs.
 func (msgs Messages) SourcesFace() string { return msgs.text(textSourcesFace) }
 
 // SourcesBackgrounds says "Backgrounds"
 // in the language the app shows under cx.
-func SourcesBackgrounds(cx *core.Scope) string { return For(cx).SourcesBackgrounds() }
+func SourcesBackgrounds(cx *core.Scope) string { return textFor(cx, textSourcesBackgrounds) }
 
 // SourcesBackgrounds is the package's SourcesBackgrounds in the language of msgs.
 func (msgs Messages) SourcesBackgrounds() string { return msgs.text(textSourcesBackgrounds) }
 
 // SourcesFooter says "Each gallery image is fetched only when you use it; the app neither bundles nor redistributes them."
 // in the language the app shows under cx.
-func SourcesFooter(cx *core.Scope) string { return For(cx).SourcesFooter() }
+func SourcesFooter(cx *core.Scope) string { return textFor(cx, textSourcesFooter) }
 
 // SourcesFooter is the package's SourcesFooter in the language of msgs.
 func (msgs Messages) SourcesFooter() string { return msgs.text(textSourcesFooter) }
 
 // ErrNoKey says "Enter the API key first."
 // in the language the app shows under cx.
-func ErrNoKey(cx *core.Scope) string { return For(cx).ErrNoKey() }
+func ErrNoKey(cx *core.Scope) string { return textFor(cx, textErrNoKey) }
 
 // ErrNoKey is the package's ErrNoKey in the language of msgs.
 func (msgs Messages) ErrNoKey() string { return msgs.text(textErrNoKey) }
 
 // ErrKeyRefused says "The service refused the key. Check that it is right and may use this model."
 // in the language the app shows under cx.
-func ErrKeyRefused(cx *core.Scope) string { return For(cx).ErrKeyRefused() }
+func ErrKeyRefused(cx *core.Scope) string { return textFor(cx, textErrKeyRefused) }
 
 // ErrKeyRefused is the package's ErrKeyRefused in the language of msgs.
 func (msgs Messages) ErrKeyRefused() string { return msgs.text(textErrKeyRefused) }
 
 // ErrNotFound says "The address or the model wasn't found. Check them in the AI settings."
 // in the language the app shows under cx.
-func ErrNotFound(cx *core.Scope) string { return For(cx).ErrNotFound() }
+func ErrNotFound(cx *core.Scope) string { return textFor(cx, textErrNotFound) }
 
 // ErrNotFound is the package's ErrNotFound in the language of msgs.
 func (msgs Messages) ErrNotFound() string { return msgs.text(textErrNotFound) }
 
 // ErrRateLimited says "Too many requests, or the account is out of credit. Try again later, or check its balance."
 // in the language the app shows under cx.
-func ErrRateLimited(cx *core.Scope) string { return For(cx).ErrRateLimited() }
+func ErrRateLimited(cx *core.Scope) string { return textFor(cx, textErrRateLimited) }
 
 // ErrRateLimited is the package's ErrRateLimited in the language of msgs.
 func (msgs Messages) ErrRateLimited() string { return msgs.text(textErrRateLimited) }
 
 // ErrBlocked says "The service's safety check stopped this picture. Try another outfit or pose, or another service."
 // in the language the app shows under cx.
-func ErrBlocked(cx *core.Scope) string { return For(cx).ErrBlocked() }
+func ErrBlocked(cx *core.Scope) string { return textFor(cx, textErrBlocked) }
 
 // ErrBlocked is the package's ErrBlocked in the language of msgs.
 func (msgs Messages) ErrBlocked() string { return msgs.text(textErrBlocked) }
 
 // ErrRejected says "The service refused the request."
 // in the language the app shows under cx.
-func ErrRejected(cx *core.Scope) string { return For(cx).ErrRejected() }
+func ErrRejected(cx *core.Scope) string { return textFor(cx, textErrRejected) }
 
 // ErrRejected is the package's ErrRejected in the language of msgs.
 func (msgs Messages) ErrRejected() string { return msgs.text(textErrRejected) }
 
 // ErrServer says "The service had a problem. Try again later."
 // in the language the app shows under cx.
-func ErrServer(cx *core.Scope) string { return For(cx).ErrServer() }
+func ErrServer(cx *core.Scope) string { return textFor(cx, textErrServer) }
 
 // ErrServer is the package's ErrServer in the language of msgs.
 func (msgs Messages) ErrServer() string { return msgs.text(textErrServer) }
 
 // ErrTimeout says "The service took too long to answer. Try again."
 // in the language the app shows under cx.
-func ErrTimeout(cx *core.Scope) string { return For(cx).ErrTimeout() }
+func ErrTimeout(cx *core.Scope) string { return textFor(cx, textErrTimeout) }
 
 // ErrTimeout is the package's ErrTimeout in the language of msgs.
 func (msgs Messages) ErrTimeout() string { return msgs.text(textErrTimeout) }
 
 // ErrNetwork says "Couldn't reach the service. Check the network and the address."
 // in the language the app shows under cx.
-func ErrNetwork(cx *core.Scope) string { return For(cx).ErrNetwork() }
+func ErrNetwork(cx *core.Scope) string { return textFor(cx, textErrNetwork) }
 
 // ErrNetwork is the package's ErrNetwork in the language of msgs.
 func (msgs Messages) ErrNetwork() string { return msgs.text(textErrNetwork) }
 
 // ErrNoImage says "The service answered without a picture. Try again, or change the look."
 // in the language the app shows under cx.
-func ErrNoImage(cx *core.Scope) string { return For(cx).ErrNoImage() }
+func ErrNoImage(cx *core.Scope) string { return textFor(cx, textErrNoImage) }
 
 // ErrNoImage is the package's ErrNoImage in the language of msgs.
 func (msgs Messages) ErrNoImage() string { return msgs.text(textErrNoImage) }

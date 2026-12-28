@@ -254,7 +254,7 @@ func chips(cx *core.Scope, label, testID string, options []chipOption, value fun
 	}
 	pills = append(pills, extra...)
 	// A scroll container's minimum height is 0, so a long grid beside it would squeeze it away without one.
-	return core.Scroll{Horizontal: true, HideIndicator: true, Style: core.Style{Height: core.Pt(52), MinHeight: core.Pt(52), FlexShrink: 0}, Children: []core.Node{
+	return core.Scroll{Horizontal: true, HideIndicator: true, Style: core.Style{Height: core.Pt(52), MinHeight: core.Pt(52), FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleGroup, Label: label, Style: core.Style{Direction: core.Row, Gap: 8, Padding: core.Symmetric(8, 0), AlignItems: core.AlignCenter}, Children: pills},
 	}}
 }
@@ -429,7 +429,7 @@ func (s *studio) thumb(cx *core.Scope, k Kind, it func() *Item, w, h core.Points
 	return core.View{
 		StyleFunc: func() core.Style {
 			return core.Style{Width: core.Pt(w), Height: core.Pt(h), CornerRadius: radius, Overflow: core.Hidden, Background: colors.Inset(),
-				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Color: colors.Muted(), FlexShrink: 0}
+				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Color: colors.Muted(), FlexShrink: core.NoShrink}
 		},
 		Children: []core.Node{core.Show{
 			When: func() bool { return it() != nil },
@@ -472,7 +472,7 @@ func (s *studio) lookRow(cx *core.Scope, k Kind, onPress func()) core.Node {
 		},
 		Children: []core.Node{
 			s.thumb(cx, k, chosen.Get, 48, 48, k == KindFace),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 4}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, Gap: 4}, Children: []core.Node{
 				core.Text{Content: slotEyebrow(t, k), StyleFunc: func() core.Style {
 					return core.Style{FontSize: 10, LetterSpacing: 1.5, Color: colors.Muted()}
 				}},

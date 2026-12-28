@@ -150,6 +150,9 @@ func TestDeleteAShot(t *testing.T) {
 	makeLook(t, app)
 	app.Press("id:save-to-works")
 	app.WaitFor("id:saved", wait)
+	// The toast covers the delete button, and a target's press lands on what is in front.
+	app.Press("id:toast-1-close")
+	app.WaitForGone("id:toast-1", wait)
 	app.Press("id:delete")
 	app.Answer(1)
 	app.WaitForGone("id:shot-image", wait)
@@ -424,7 +427,7 @@ func TestUploadedClothesAreWorn(t *testing.T) {
 	api := &fakeAPI{}
 	app, _ := start(t, api, "k")
 	app.Press("text:Wardrobe")
-	app.PickImages = func(core.PickRequest) []core.PickedFile {
+	app.PickImages = func(nsgotest.ImagePick) []core.PickedFile {
 		return []core.PickedFile{{Name: "shirt.png", MIME: "image/png", Data: tinyPNG(t)}}
 	}
 	app.Press("id:upload")
@@ -445,6 +448,20 @@ func TestGalleryErrorOffersRetry(t *testing.T) {
 	app := nsgotest.Start(t, App{Sites: Sites{Pose: "http://127.0.0.1:1", Costume: "http://127.0.0.1:1", Face: "http://127.0.0.1:1"}, DataDir: t.TempDir()}.Root)
 	app.Press("id:row-costume")
 	app.WaitFor("id:retry", wait)
+}
+
+func TestControlsTakeTouchSizes(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target has its own machine's pointer")
+	}
+	height := func(pointer core.Pointer) core.Points {
+		app, _ := start(t, &fakeAPI{}, "k", nsgotest.Environment(core.Environment{Locale: "en", Pointer: pointer}))
+		app.Press("text:Me")
+		return app.WaitFor("id:test-connection", wait).Frame.Size.Height
+	}
+	if touch, fine := height(core.PointerCoarse), height(core.PointerFine); touch < 40 || touch <= fine {
+		t.Errorf("button is %v points tall on a touch screen and %v under a mouse, want at least 40 and more than under a mouse", touch, fine)
+	}
 }
 
 func TestDesktopStudio(t *testing.T) {
