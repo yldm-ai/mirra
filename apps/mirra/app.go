@@ -25,7 +25,7 @@ import (
 
 func main() {
 	app := App{Client: &http.Client{Timeout: 5 * time.Minute}, Sites: DefaultSites}
-	nsgo.Run(app.Root, nsgo.WindowSize(1280, 860))
+	nsgo.Run(app.Root, nsgo.WindowSize(1280, 860), nsgo.WindowTitleBar(core.TitleBarSystem, 0))
 }
 
 // appIcon is the app's icon, which the settings show beside its name.
@@ -88,6 +88,8 @@ type shot struct {
 	Req     Request
 	Attempt int
 	Saved   *work
+	// No numbers the pictures put on show, and stays through saving one, which moves its file.
+	No int
 }
 
 // studio is the app's state, shared by the phone and desktop layouts.
@@ -116,7 +118,9 @@ type studio struct {
 	busy   *core.Signal[bool]
 	cancel context.CancelFunc
 	shot   *core.Signal[*shot]
-	zoom   *core.Signal[int]
+	// shots counts the pictures put on show.
+	shots int
+	zoom  *core.Signal[int]
 
 	// provider is the chosen AI service's ID, and settings what the user set for each one.
 	provider               *core.Signal[string]
@@ -139,7 +143,7 @@ type studio struct {
 	studioNav, worksNav *base.Nav[route]
 }
 
-var fill = core.Style{FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0)}
+var fill = core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}
 
 func itemsEqual(a, b []Item) bool {
 	if len(a) != len(b) {
@@ -161,6 +165,8 @@ func (a App) Root(cx *core.Scope) core.Node {
 	}
 	cx.SetTheme(theme)
 	cx.SetAppearance(core.AppearanceDark)
+	// Controls take touch sizes on phones and tablets.
+	ui.SetAdapt(cx, ui.Adapt{Touch: ui.TouchAuto})
 	rememberLanguage(cx)
 	s := newStudio(cx, a)
 	colors := ui.ColorsOf(cx)
@@ -171,7 +177,7 @@ func (a App) Root(cx *core.Scope) core.Node {
 	}
 	return core.View{
 		StyleFunc: func() core.Style {
-			return core.Style{FlexGrow: 1, FlexShrink: 1, Background: colors.Background(), Color: colors.Text()}
+			return core.Style{FlexGrow: 1, Background: colors.Background(), Color: colors.Text()}
 		},
 		Children: []core.Node{
 			// A new language builds the app again in it, keeping what is open: the state is the studio's, outside the build.
@@ -456,6 +462,8 @@ func (s *studio) cancelGenerating() {
 
 // showShot puts a picture on show: in the desktop's canvas, or as the phone studio's result page.
 func (s *studio) showShot(sh *shot) {
+	s.shots++
+	sh.No = s.shots
 	s.shot.Set(sh)
 	s.section.Set(sectionStudio)
 	if !s.wide() {

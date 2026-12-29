@@ -55,7 +55,7 @@ func (s *studio) desktop(cx *core.Scope) core.Node {
 		}
 		return s.desktopStudio(cx)
 	})
-	return core.View{TestID: "desktop", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{bar, body, s.settingsDialog(cx)}}
+	return core.View{TestID: "desktop", Style: core.Style{FlexGrow: 1}, Children: []core.Node{bar, body, s.settingsDialog(cx)}}
 }
 
 // panel is a rounded column of the desktop.
@@ -219,10 +219,10 @@ func (s *studio) columns(cx *core.Scope, left, center, right core.Node) core.Nod
 		}}
 }
 
-// canvasHeader is the canvas's eyebrow and title on the left and its controls on the right.
+// canvasHeader is the canvas's eyebrow and title on the left and its controls on the right, on lines of their own where the canvas is too narrow for one.
 func canvasHeader(cx *core.Scope, eyebrowText, title, sub func() string, leading core.Node, trailing ...core.Node) core.Node {
 	// One line for the title: the controls beside it take the rest of the row.
-	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 4}, Children: []core.Node{eyebrow(cx, eyebrowText),
+	texts := core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(110), Gap: 4}, Children: []core.Node{eyebrow(cx, eyebrowText),
 		core.Text{ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontFamily: displayFont, FontSize: 26, FontWeight: core.FontWeightBold}}}}
 	if sub != nil {
 		texts.Children = append(texts.Children, caption(cx, sub))
@@ -231,9 +231,8 @@ func canvasHeader(cx *core.Scope, eyebrowText, title, sub func() string, leading
 	if leading != nil {
 		children = append(children, leading)
 	}
-	children = append(children, texts)
-	children = append(children, trailing...)
-	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignStart, Gap: 12}, Children: children}
+	children = append(children, texts, core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignStart, Gap: 12}, Children: trailing})
+	return core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignStart, Gap: 12}, Children: children}
 }
 
 // previewCanvas shows the look's lead picture, zoomable, with the face and pose at its corner to change them.
@@ -293,7 +292,7 @@ func (s *studio) resultCanvas(cx *core.Scope, sh *shot) core.Node {
 		canvasHeader(cx, func() string { return shotEyebrow(t, sh) }, func() string { return lookTitle(t, sh.Req) }, nil, back, actions...),
 		stage,
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignEnd, Gap: 16}, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{s.swapRow(cx)}},
+			core.View{Style: core.Style{FlexGrow: 1}, Children: []core.Node{s.swapRow(cx, sh)}},
 			ui.Button{Text: t.RegenerateOnce(), Icon: lucide.RefreshCw, Variant: ui.ButtonOutline, TestID: "regenerate", Style: core.Style{CornerRadius: 999},
 				OnPress: func() { s.regenerate(nil) }},
 		}},

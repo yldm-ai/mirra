@@ -290,6 +290,10 @@ github.com/nsgo-dev/nsgo/updater/locales:
   installErrorMessage: "{app} {version} n’a pas pu être téléchargée ni installée. Vous pouvez l’obtenir depuis sa page."
   openPage: Ouvrir la page
   ok: OK
+  updateReadyMessage: "Un nouveau build de {app} est prêt. Redémarrez l’app pour l’utiliser."
+  updateDevelopment: "Ceci est un build de développement. Il ne se met pas à jour lui-même."
+  updateChannel: "Ce build est mis à jour par son canal de distribution, et non dans l’app."
+  updateStore: "{store} a installé cette app et gère ses mises à jour."
 
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: Trier par {column}

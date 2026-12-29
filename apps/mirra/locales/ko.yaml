@@ -289,6 +289,10 @@ github.com/nsgo-dev/nsgo/updater/locales:
   installErrorMessage: "{app} {version}을(를) 다운로드하거나 설치하지 못했어요. 대신 해당 페이지에서 받을 수 있어요."
   openPage: 페이지 열기
   ok: 확인
+  updateReadyMessage: "{app}의 새 빌드가 준비됐어요. 다시 시작하면 사용할 수 있어요."
+  updateDevelopment: "개발 빌드예요. 자동으로 업데이트되지 않아요."
+  updateChannel: "이 빌드는 앱 안이 아니라 배포 채널을 통해 업데이트돼요."
+  updateStore: "{store}에서 이 앱을 설치했으며 업데이트도 관리해요."
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "{column} 기준 정렬"
   diffUnchangedLines: "{n, plural, other {변경되지 않은 줄 #개}}"

@@ -1,6 +1,6 @@
-# Mirra's look: a dark studio with warm amber light. The app always shows it dark, so both appearances carry the same colors.
+# Mirra's look: a dark studio with warm amber light. The app always shows it dark, so both appearances carry the same colors, written out in each, as NSGo reads no YAML aliases.
 radius: 14
-light: &mirra
+light:
   background: "#0e0d0c"
   surface: "#191816"
   text: "#f3efe8"
@@ -11,4 +11,14 @@ light: &mirra
   inset: "#23211e"
   success: "#7fd6a4"
   danger: "#f08b80"
-dark: *mirra
+dark:
+  background: "#0e0d0c"
+  surface: "#191816"
+  text: "#f3efe8"
+  textMuted: "#9b958b"
+  border: "#2d2a26"
+  accent: "#e3be86"
+  accentText: "#1b1610"
+  inset: "#23211e"
+  success: "#7fd6a4"
+  danger: "#f08b80"

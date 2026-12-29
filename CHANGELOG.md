@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Updates show in the app's own alerts on macOS and Windows, in place of Sparkle's and WinSparkle's windows, and Android checks once a day rather than at every start.
+- Buttons, fields and menus in the phone's settings are a little taller, easier to tap.
+- In a narrow window, a result's title and actions take lines of their own, so Save to Works no longer runs under the next column.
+
 ## 0.20.0 - 2026-11-20
 
 - 130 backgrounds instead of 14, most of them outdoors: beaches, lakes, mountains, forests, fields, deserts, streets, old towns and harbors, besides a few rooms.

@@ -217,7 +217,7 @@ func (s *studio) chosenCard(cx *core.Scope, k Kind) core.Node {
 		},
 		Children: []core.Node{
 			s.thumb(cx, k, chosen.Get, 72, 96, false),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 6}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, Gap: 6}, Children: []core.Node{
 				eyebrow(cx, top),
 				display(func() string { return chosenName(t, k, chosen.Get()) }, 20),
 				caption(cx, func() string { return itemSub(t, chosen.Get()) }),

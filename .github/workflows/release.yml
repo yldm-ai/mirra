@@ -1,6 +1,6 @@
 name: Release
 
-# Releases every push to main, with the version the Conventional Commits since the last tag call for (.github/scripts/next-version.sh): a feat is a minor bump, a fix or perf a patch one, and docs, chores and the website's own changes release nothing. It writes the version into apps/mirra/nsgo.yaml (.github/scripts/set-version.sh) and the version's notes into CHANGELOG.md (.github/scripts/changelog.sh: what Unreleased lists, else the commits), commits both to main as chore(release), tags the commit and creates a draft GitHub release with those notes. The Package workflow then builds the packages from the tag, and the last job checks them against the checksums Package took, attests their provenance, uploads them with checksums.txt to the draft, puts a table of the downloads above the notes, publishes it and rebuilds the website, whose download cards link the release's files. Run it by hand from main to force a bump.
+# Releases every push to main, with the version the Conventional Commits since the last tag call for (.github/scripts/next-version.sh): a feat is a minor bump, a fix or perf a patch one, and docs, chores and the website's own changes release nothing. It writes the version into apps/mirra/nsgo.yaml (.github/scripts/set-version.sh) and the version's notes into CHANGELOG.md (.github/scripts/changelog.sh: what Unreleased lists, else the commits), commits both to main as chore(release), tags the commit and creates a draft GitHub release with those notes. The Package workflow then builds the packages from the tag, and the last job checks them against the checksums Package took, merges the platforms' update manifests into the nsgo-update.yaml installed copies read, attests their provenance, uploads them with checksums.txt to the draft, puts a table of the downloads above the notes, publishes it and rebuilds the website, whose download cards link the release's files. Run it by hand from main to force a bump.
 #
 # The jobs run in one workflow, one after another, because a tag pushed with the workflow's GITHUB_TOKEN starts no other workflow; the website is started by hand (workflow_dispatch), which that token may do.
 on:
@@ -153,8 +153,38 @@ jobs:
       - name: Check the checksums
         working-directory: dist
         run: |
-          cat checksums-*.txt > checksums.txt
+          # Long release notes are a file every platform makes alike, so its line shows once.
+          sort -u checksums-*.txt > checksums.txt
           rm checksums-*.txt
+          sha256sum --check --strict checksums.txt
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: source/apps/mirra/go.mod
+          cache-dependency-path: source/apps/mirra/go.sum
+      # Installed copies read one nsgo-update.yaml that lists every platform's package, and each Package job made one of its own platform's: nsgo sign updates merges them, checks the packages they list and signs the result, and the preflight verifies it with nsgo.yaml's updates.key.
+      - name: Merge the update manifests
+        env:
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+        run: |
+          dist=$GITHUB_WORKSPACE/dist
+          manifests=()
+          for target in macos_arm64 windows_x64 android_arm64; do
+            manifests+=("$dist/nsgo-update-$target.yaml")
+          done
+          cd source/apps/mirra
+          go tool nsgo sign updates -o "$dist/nsgo-update.yaml" "${manifests[@]}"
+          rm "${manifests[@]}"
+          mkdir "$RUNNER_TEMP/release"
+          ln -s "$dist" "$RUNNER_TEMP/release/releases"
+          go tool nsgo publish preflight updates -target macos_arm64,windows_x64,android_arm64 -output "$RUNNER_TEMP/release"
+          cd "$dist"
+          sed -i '/  nsgo-update-[a-z0-9]*_[a-z0-9]*\.yaml$/d' checksums.txt
+          sha256sum -- nsgo-update.yaml >> checksums.txt
           sha256sum --check --strict checksums.txt
       - uses: actions/attest-build-provenance@v2
         with:

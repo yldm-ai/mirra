@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -50,12 +51,13 @@ func (s *studio) swapOutfits() []Item {
 	return out
 }
 
-func (s *studio) swapRow(cx *core.Scope) core.Node {
+// swapRow is the row of outfits to swap to, named by its picture: saving the picture keeps the row where it was scrolled, and another picture starts it over.
+func (s *studio) swapRow(cx *core.Scope, sh *shot) core.Node {
 	t := locales.For(cx)
 	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{Gap: 10}, Children: []core.Node{
+	return core.View{TestID: fmt.Sprintf("swap-outfits-%d", sh.No), Style: core.Style{Gap: 10}, Children: []core.Node{
 		caption(cx, t.SwapOutfit),
-		core.Scroll{Horizontal: true, HideIndicator: true, Style: core.Style{Height: core.Pt(84), MinHeight: core.Pt(84), FlexShrink: 0}, Children: []core.Node{
+		core.Scroll{Horizontal: true, HideIndicator: true, Style: core.Style{Height: core.Pt(84), MinHeight: core.Pt(84), FlexShrink: core.NoShrink}, Children: []core.Node{
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				var nodes []core.Node
 				for i, it := range s.swapOutfits() {
@@ -145,7 +147,7 @@ func (s *studio) shotPage(cx *core.Scope) core.Node {
 					eyebrow(cx, func() string { return shotEyebrow(t, sh) }),
 					display(func() string { return lookTitle(t, sh.Req) }, 26),
 				}},
-				s.swapRow(cx),
+				s.swapRow(cx, sh),
 				core.View{Style: core.Style{Direction: core.Row, Gap: 10}, Children: []core.Node{
 					ui.Button{Text: t.Regenerate(), Icon: lucide.RefreshCw, Variant: ui.ButtonOutline, Flex: 1, TestID: "regenerate", Style: core.Style{CornerRadius: 999},
 						OnPress: func() { s.regenerate(nil) }},
@@ -355,7 +357,7 @@ func (s *studio) modelPicker(cx *core.Scope, p provider, set providerSettings, s
 		}}
 	refresh := ui.IconButton{Icon: lucide.RefreshCw, Label: t.RefreshModels(), TestID: "refresh-models", Size: 32, IconSize: 16, Disabled: set.listing.Get, OnPress: s.listModels}
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4, Width: core.Pt(controlWidth)}, Children: []core.Node{
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{picker}}, refresh}}
+		core.View{Style: core.Style{FlexGrow: 1}, Children: []core.Node{picker}}, refresh}}
 }
 
 // controlWidth is the width of a settings row's control, so the rows' controls line up.
@@ -459,7 +461,7 @@ func (s *studio) serviceForm(cx *core.Scope) serviceForm {
 			keyLabel = t.ApiKeyOptional()
 		}
 		keyControl := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4, Width: core.Pt(controlWidth)}, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1}, Children: []core.Node{
 				core.Dynamic(func(cx *core.Scope) core.Node {
 					return ui.Input{Value: set.key.Get, OnChange: setKey, OnBlur: saveKey, Masked: !s.showKey.Get(), Label: keyLabel, Placeholder: p.KeyHint, TestID: "api-key"}
 				}),
@@ -572,7 +574,7 @@ func (s *studio) serviceHeader(cx *core.Scope) core.Node {
 	t := locales.For(cx)
 	colors := ui.ColorsOf(cx)
 	logo := core.View{StyleFunc: func() core.Style {
-		return core.Style{Width: core.Pt(44), Height: core.Pt(44), FlexShrink: 0, CornerRadius: 12, Background: colors.Inset(), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}
+		return core.Style{Width: core.Pt(44), Height: core.Pt(44), FlexShrink: core.NoShrink, CornerRadius: 12, Background: colors.Inset(), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}
 	}, Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
 		p, _ := s.current()
 		return core.Icon{SVG: p.icon(), Label: p.name(t), Style: core.Style{FontSize: 24}}
@@ -592,9 +594,9 @@ func (s *studio) serviceHeader(cx *core.Scope) core.Node {
 		}
 		return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
 			core.View{StyleFunc: func() core.Style {
-				return core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 4, FlexShrink: 0, Background: color()}
+				return core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 4, FlexShrink: core.NoShrink, Background: color()}
 			}},
-			core.Text{Content: text, TestID: testID, MaxLines: 2, Style: core.Style{FlexShrink: 1}, StyleFunc: func() core.Style { return core.Style{FontSize: 13, Color: color()} }},
+			core.Text{Content: text, TestID: testID, MaxLines: 2, Style: core.Style{FlexShrink: core.Shrink(1)}, StyleFunc: func() core.Style { return core.Style{FontSize: 13, Color: color()} }},
 		}}
 	})
 	reason := core.Show{When: func() bool { return s.conn.Get() == connFailed }, Then: func(cx *core.Scope) core.Node {
@@ -619,8 +621,8 @@ func (s *studio) serviceHeader(cx *core.Scope) core.Node {
 	}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 14}, Children: []core.Node{
 			logo,
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 4}, Children: []core.Node{name, state}},
-			core.View{Style: core.Style{FlexShrink: 0}, Children: []core.Node{test}},
+			core.View{Style: core.Style{FlexGrow: 1, Gap: 4}, Children: []core.Node{name, state}},
+			core.View{Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{test}},
 		}},
 		reason,
 	}}
@@ -664,7 +666,7 @@ func (s *studio) appRows(cx *core.Scope) []core.Node {
 	}
 	rows := []core.Node{ui.FormRow{Title: t.Version(), Detail: version, OnPress: open(repoURL + "/releases"), TestID: "version"}}
 	if updatable(cx.Env()) {
-		// updater shows what it finds: Sparkle's or WinSparkle's window on the desktop, an alert that installs the signed APK on Android.
+		// updater shows what it finds in an alert, which installs the signed package.
 		rows = append(rows, ui.FormRow{Title: t.CheckForUpdates(), OnPress: func() { updater.Check(cx) }, TestID: "check-updates"})
 	}
 	return append(rows,
@@ -701,8 +703,8 @@ func appIdentity(cx *core.Scope, line func() string) core.Node {
 	t := locales.For(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 14}, Children: []core.Node{
 		core.Image{Source: core.ImageSource{URI: "mirra-icon", Data: appIcon}, ResizeMode: core.Cover, Label: t.Brand(),
-			Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), FlexShrink: 0, CornerRadius: 14, Overflow: core.Hidden}},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 4}, Children: []core.Node{
+			Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), FlexShrink: core.NoShrink, CornerRadius: 14, Overflow: core.Hidden}},
+		core.View{Style: core.Style{FlexGrow: 1, Gap: 4}, Children: []core.Node{
 			core.Text{Content: t.Brand() + " " + t.BrandTagline(), Style: core.Style{FontSize: 18, FontWeight: core.FontWeightBold}},
 			caption(cx, line),
 		}},
@@ -731,7 +733,7 @@ func (s *studio) generalRows(cx *core.Scope) []core.Node {
 // settingsPage is the phone's Me tab: the app, its settings, its AI service and where it comes from.
 func (s *studio) settingsPage(cx *core.Scope) core.Node {
 	t := locales.For(cx)
-	return core.Screen{HeaderHidden: true, Title: t.TabMe(), Style: fill, Children: []core.Node{
+	return core.View{Style: fill, Children: []core.Node{
 		core.Scroll{Style: fill, Children: []core.Node{
 			core.View{TestID: "settings", Style: core.Style{Padding: core.All(20), Gap: 20, PaddingEnv: core.EnvEdges{Top: core.EnvSafeArea}}, Children: []core.Node{
 				core.View{Style: core.Style{Gap: 4}, Children: []core.Node{eyebrow(cx, t.EyebrowSettings), display(t.TabMe, 30)}},

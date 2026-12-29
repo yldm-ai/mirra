@@ -289,6 +289,10 @@ github.com/nsgo-dev/nsgo/updater/locales:
   installErrorMessage: Не удалось загрузить или установить {app} {version}. Вместо этого скачайте обновление с его страницы.
   openPage: Открыть страницу
   ok: ОК
+  updateReadyMessage: "Новая сборка {app} готова. Перезапустите приложение, чтобы использовать её."
+  updateDevelopment: "Это сборка для разработки. Она не обновляется сама."
+  updateChannel: "Эта сборка обновляется через свой канал распространения, а не в приложении."
+  updateStore: "Это приложение установлено через {store}, там же управляются его обновления."
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: Сортировка по столбцу {column}
   diffUnchangedLines: "{n, plural, one {# неизменённая строка} few {# неизменённые строки} many {# неизменённых строк} other {# неизменённой строки}}"
